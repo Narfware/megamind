@@ -35,6 +35,13 @@ class CandlesMother:
         return CandlesMother._around(closes=[100.0] * count)
 
     @staticmethod
+    def sideways(count: int) -> Candles:
+        # Sube y baja un punto alternativamente: sin tendencia, sube y baja lo mismo
+        return CandlesMother._around(
+            closes=[100.0 if i % 2 == 0 else 101.0 for i in range(count)]
+        )
+
+    @staticmethod
     def from_open_close(prices: list[tuple[float, float]]) -> Candles:
         """Velas con la apertura y el cierre dados. Máximo y mínimo salen de ellos."""
         return Candles(

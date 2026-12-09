@@ -3,7 +3,12 @@ from pathlib import Path
 import pytest
 
 from megamind.apps.backtest import main
+from megamind.apps.strategies import STRATEGIES
 from tests.domain.candles_mother import CandlesMother
+
+
+def test_offers_rsi_as_a_strategy_name() -> None:
+    assert "rsi" in STRATEGIES
 
 
 def test_prints_a_report_for_each_chosen_strategy(
