@@ -13,6 +13,14 @@ uv sync
 uv run pytest
 ```
 
+## Descargar histórico
+
+Baja velas públicas de Binance (sin claves) a un CSV que lee el backtest. `--to` no se incluye; si el rango tiene huecos, no escribe el fichero:
+
+```bash
+uv run python -m megamind.apps.download --timeframe 1h --from 2023-01-01 --to 2024-01-01 --out datos/btc_1h.csv
+```
+
 ## Backtest
 
 Necesitas velas históricas en CSV (`timestamp,open,high,low,close,volume`, ISO 8601, orden cronológico):
