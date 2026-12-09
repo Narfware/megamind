@@ -233,6 +233,33 @@ class TestBacktester:
         )
         assert result.final_equity == 1200
 
+    def test_stops_out_on_the_low_even_when_the_candle_closes_above_the_stop(
+        self,
+    ) -> None:
+        candles = CandlesMother.from_open_high_low_close(
+            [
+                (100, 100, 100, 100),
+                (100, 102, 100, 102),
+                # Mecha hasta 94, pero cierra en 98: el stop se evalúa con el mínimo
+                (100, 100, 94, 98),
+            ]
+        )
+
+        result = Backtester(ScriptedStrategy({1: Operation.BUY}), WITH_STOP).run(
+            candles
+        )
+
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.equity_curve == pytest.approx((1000, 1020, 950))
+
     def test_closes_at_the_open_when_the_candle_gaps_below_the_stop(self) -> None:
         prices = [(100, 100), (100, 102), (90, 92)]
 
