@@ -1,5 +1,35 @@
-# Trading Bot - Ichimoku Strategy
+# megamind
 
-Este proyecto es un **bot de trading** basado en estrategias clásicas de análisis técnico, usando **Ichimoku Kinko Hyo**.  
-El objetivo es tener una arquitectura **modular**, **testable** y **desacoplada del broker**, permitiendo pruebas unitarias y de integración con datos históricos simulados.
+Bot de trading en Python para **probar distintas estrategias y validarlas con backtesting** antes de operar con dinero. La primera estrategia es Ichimoku Kinko Hyo; la segunda, un cruce de medias móviles, demuestra que añadir otra no toca el resto.
 
+Arquitectura modular, testable y desacoplada del broker y de las librerías: ver [docs/architecture.md](docs/architecture.md).
+
+## Arrancar
+
+Requiere [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+uv run pytest
+```
+
+## Backtest
+
+Necesitas velas históricas en CSV (`timestamp,open,high,low,close,volume`, ISO 8601, orden cronológico):
+
+```bash
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
+```
+
+Sin `--strategy` se comparan todas sobre los mismos datos. La salida incluye la rentabilidad, la de comprar y mantener, la máxima caída, el número de operaciones y los aciertos. Los supuestos del simulador (ejecución a la apertura siguiente, comisiones, solo largos) están en [docs/backtesting.md](docs/backtesting.md): léelos antes de fiarte de un resultado.
+
+## Comprobaciones
+
+```bash
+uv run ruff check && uv run ruff format --check && uv run pytest
+```
+
+## Cómo trabajamos
+
+Convenciones en [CLAUDE.md](CLAUDE.md) y `docs/`: [buenas prácticas](docs/good-practices.md), [testing](docs/testing.md), [arquitectura](docs/architecture.md). Con agentes: skills `slice-issues`, `implement-issues` y `pull-request` en `.claude/skills/`.
