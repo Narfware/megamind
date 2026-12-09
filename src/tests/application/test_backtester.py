@@ -5,9 +5,9 @@ import pytest
 from megamind.application.backtesting.backtest_config import BacktestConfig
 from megamind.application.backtesting.backtester import Backtester
 from megamind.application.backtesting.trade import ExitReason, Trade
-from megamind.domain.candle import Candles
 from megamind.domain.errors import InsufficientCandles
-from megamind.domain.interfaces.strategy import Operation, Strategy, StrategyResult
+from megamind.domain.interfaces.strategy import Operation
+from tests.application.scripted_strategy import ScriptedStrategy
 from tests.domain.candles_mother import START, STEP, CandlesMother
 
 # Apertura y cierre de cada vela. Las órdenes se ejecutan a la apertura.
@@ -20,22 +20,6 @@ WITH_STOP = BacktestConfig(
 )
 # Compra a 100 y el stop queda en 95 (5 %)
 STOP_PRICES = [(100, 100), (100, 102), (101, 94), (94, 96)]
-
-
-class ScriptedStrategy(Strategy):
-    """Decide según cuántas velas ve; HOLD si no hay orden para ese momento."""
-
-    def __init__(self, orders: dict[int, Operation]) -> None:
-        self._orders = orders
-        self.seen: list[int] = []
-
-    @property
-    def min_candles(self) -> int:
-        return 1
-
-    def compute(self, candles: Candles) -> StrategyResult:
-        self.seen.append(len(candles))
-        return StrategyResult(self._orders.get(len(candles), Operation.HOLD))
 
 
 def hour(index: int) -> datetime:
