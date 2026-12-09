@@ -107,3 +107,6 @@ Thumbs.db
 
 # Worktrees temporales de los agentes
 .claude/worktrees/
+
+# Históricos descargados (se regeneran con apps.download)
+datos/
