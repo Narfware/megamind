@@ -13,6 +13,7 @@ class _Entry:
     time: datetime
     price: float
     invested: float
+    stop_price: float | None
 
 
 @dataclass(frozen=True)
@@ -23,21 +24,30 @@ class Outcome:
 
 
 class Simulation:
-    """Estado de un backtest: ejecuta órdenes a la apertura de cada vela."""
+    """Estado de un backtest: ejecuta órdenes a la apertura de cada vela.
+
+    Cada vela ejecutada puede cerrar la posición por stop loss. Tras un stop no
+    se reentra con BUY hasta que la estrategia emita HOLD o SELL. Ver
+    docs/backtesting.md.
+    """
 
     def __init__(self, config: BacktestConfig) -> None:
         self._portfolio = Portfolio(
             config.initial_cash, config.fee_rate, config.position_fraction
         )
+        self._stop_loss_rate = config.stop_loss_rate
         self._entry: _Entry | None = None
+        self._reentry_blocked = False
         self._trades: list[Trade] = []
         self._equity_curve = [config.initial_cash]
 
     def execute(self, operation: Operation, candle: Candle) -> None:
-        if operation is Operation.BUY:
-            self._buy(candle)
-        if operation is Operation.SELL:
-            self._sell(candle)
+        # Una posición abierta en velas anteriores se cierra si el mínimo toca el stop
+        # y, en ese caso, la orden de la estrategia de esta vela se ignora
+        if not self._stop_out(candle):
+            self._apply(operation, candle)
+        if operation is not Operation.BUY:
+            self._reentry_blocked = False
         self._equity_curve.append(self._portfolio.equity(candle.close))
 
     def finish(self, last: Candle) -> Outcome:
@@ -47,14 +57,49 @@ class Simulation:
         self._equity_curve[-1] = final_equity
         return Outcome(final_equity, tuple(self._trades), tuple(self._equity_curve))
 
+    def _apply(self, operation: Operation, candle: Candle) -> None:
+        if operation is Operation.BUY:
+            self._buy(candle)
+        if operation is Operation.SELL:
+            self._sell(candle)
+
     def _buy(self, candle: Candle) -> None:
-        if self._portfolio.is_invested():
+        if self._portfolio.is_invested() or self._reentry_blocked:
             return
         invested = self._portfolio.buy(candle.open)
-        self._entry = _Entry(candle.timestamp, candle.open, invested)
+        self._entry = _Entry(
+            time=candle.timestamp,
+            price=candle.open,
+            invested=invested,
+            stop_price=self._stop_price_for(candle.open),
+        )
+        # La compra ocurre en la apertura: su mínimo también puede tocar el stop
+        self._stop_out(candle)
 
     def _sell(self, candle: Candle) -> None:
         self._close(candle.timestamp, candle.open, ExitReason.SIGNAL)
+
+    def _stop_out(self, candle: Candle) -> bool:
+        """Cierra la posición si la vela toca el stop. Devuelve si la cerró."""
+        exit_price = self._stop_exit_price(candle)
+        if exit_price is None:
+            return False
+        self._close(candle.timestamp, exit_price, ExitReason.STOP_LOSS)
+        self._reentry_blocked = True
+        return True
+
+    def _stop_exit_price(self, candle: Candle) -> float | None:
+        """Precio de salida si el mínimo toca el stop (la apertura si hubo hueco)."""
+        if self._entry is None or self._entry.stop_price is None:
+            return None
+        if candle.low > self._entry.stop_price:
+            return None
+        return min(candle.open, self._entry.stop_price)
+
+    def _stop_price_for(self, entry_price: float) -> float | None:
+        if self._stop_loss_rate is None:
+            return None
+        return entry_price * (1 - self._stop_loss_rate)
 
     def _close(self, time: datetime, price: float, reason: ExitReason) -> None:
         if self._entry is None:

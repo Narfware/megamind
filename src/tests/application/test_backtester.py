@@ -15,6 +15,11 @@ PRICES = [(100, 100), (100, 105), (110, 115), (120, 118), (90, 95), (80, 70)]
 NO_FEES = BacktestConfig(
     initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=1.0
 )
+WITH_STOP = BacktestConfig(
+    initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=1.0
+)
+# Compra a 100 y el stop queda en 95 (5 %)
+STOP_PRICES = [(100, 100), (100, 102), (101, 94), (94, 96)]
 
 
 class ScriptedStrategy(Strategy):
@@ -196,7 +201,182 @@ class TestBacktester:
                 position_fraction=position_fraction,
             )
 
+    def test_closes_at_the_stop_price_when_the_low_touches_it(self) -> None:
+        result = self._run({1: Operation.BUY}, WITH_STOP, STOP_PRICES)
+
+        # La vela 2 baja a 94: el mínimo toca el stop (95) y se cierra a 95, no a 94
+        # Equity: 10 unidades a 102 = 1020 en la vela 1; 10 * 95 = 950 tras el stop
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.equity_curve == pytest.approx((1000, 1020, 950, 950))
+        assert result.final_equity == pytest.approx(950)
+
+    def test_keeps_the_position_when_the_low_stays_above_the_stop(self) -> None:
+        result = self._run({1: Operation.BUY, 3: Operation.SELL}, WITH_STOP)
+
+        # Los mínimos de las velas 1 a 3 (100, 110, 118) no tocan el 95
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(3),
+            entry=100,
+            exit_=120,
+            return_rate=0.2,
+            exit_reason=ExitReason.SIGNAL,
+        )
+        assert result.final_equity == 1200
+
+    def test_closes_at_the_open_when_the_candle_gaps_below_the_stop(self) -> None:
+        prices = [(100, 100), (100, 102), (90, 92)]
+
+        result = self._run({1: Operation.BUY}, WITH_STOP, prices)
+
+        # La vela 2 abre en 90, ya debajo del stop: se cierra a la apertura (90)
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=90,
+            return_rate=-0.1,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.equity_curve == pytest.approx((1000, 1020, 900))
+
+    def test_stops_out_on_the_same_candle_it_buys_when_its_low_touches_the_stop(
+        self,
+    ) -> None:
+        prices = [(100, 100), (100, 90)]
+
+        result = self._run({1: Operation.BUY}, WITH_STOP, prices)
+
+        # Compra a 100 en la vela 1 y su mínimo (90) toca el stop: sale a 95 ahí mismo
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(1),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.equity_curve == pytest.approx((1000, 950))
+
+    def test_does_not_buy_again_while_the_strategy_keeps_saying_buy_after_a_stop(
+        self,
+    ) -> None:
+        prices = STOP_PRICES + [(96, 100)]
+        orders = {
+            1: Operation.BUY,
+            2: Operation.BUY,
+            3: Operation.BUY,
+            4: Operation.BUY,
+        }
+
+        result = self._run(orders, WITH_STOP, prices)
+
+        # Tras el stop en la vela 2, los BUY de las velas 3 y 4 se ignoran
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.final_equity == pytest.approx(950)
+
+    def test_buys_again_after_the_strategy_holds_following_a_stop(self) -> None:
+        prices = STOP_PRICES + [(96, 100), (100, 104)]
+        orders = {1: Operation.BUY, 2: Operation.BUY, 3: Operation.HOLD}
+        orders.update({4: Operation.BUY, 5: Operation.SELL})
+
+        result = self._run(orders, WITH_STOP, prices)
+
+        # La vela 3 emite HOLD y desbloquea: la vela 4 compra a 96 con los 950 de caja
+        # 950 / 96 unidades vendidas a 100 = 989,58: un 100 / 96 - 1 sobre lo invertido
+        assert len(result.trades) == 2
+        assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
+        assert result.trades[1] == Trade(
+            entry_time=hour(4),
+            exit_time=hour(5),
+            entry_price=96,
+            exit_price=100,
+            return_rate=100 / 96 - 1,
+            exit_reason=ExitReason.SIGNAL,
+        )
+        assert result.equity_curve == pytest.approx(
+            (1000, 1020, 950, 950, 989.5833333, 989.5833333)
+        )
+
+    def test_applies_the_fee_to_the_stop_exit(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000, fee_rate=0.01, stop_loss_rate=0.05, position_fraction=1.0
+        )
+
+        result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
+
+        # Compra 1000 * 0.99 / 100 = 9.9 unidades; sale a 95 y paga comisión:
+        # 9.9 * 95 * 0.99 = 931.095 (-6,89 %)
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.068905,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.final_equity == pytest.approx(931.095)
+        assert result.equity_curve == pytest.approx((1000, 1009.8, 931.095))
+
+    def test_stop_applies_to_the_position_fraction_only(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=0.5
+        )
+
+        result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
+
+        # Invierte 500 a 100 (5 unidades); sale a 95 = 475 sobre 500 (-5 %)
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.final_equity == pytest.approx(975)
+        assert result.equity_curve == pytest.approx((1000, 1010, 975))
+
+    def test_compares_against_buy_and_hold_without_stop_and_with_the_same_size(
+        self,
+    ) -> None:
+        config = BacktestConfig(
+            initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=0.5
+        )
+
+        result = self._run({}, config, STOP_PRICES)
+
+        # El benchmark compra 500 a 100 (5 unidades), no se para en el 94 y acaba a 96:
+        # 500 + 5 * 96 = 980. Con stop sería 975 y con toda la caja 960.
+        assert result.buy_and_hold_equity == pytest.approx(980)
+        assert result.final_equity == 1000
+
     @staticmethod
-    def _run(orders: dict[int, Operation], config: BacktestConfig):
-        candles = CandlesMother.from_open_close(PRICES)
+    def _run(
+        orders: dict[int, Operation],
+        config: BacktestConfig,
+        prices: list[tuple[float, float]] = PRICES,
+    ):
+        candles = CandlesMother.from_open_close(prices)
         return Backtester(ScriptedStrategy(orders), config).run(candles)
