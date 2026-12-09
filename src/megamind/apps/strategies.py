@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from megamind.domain.interfaces.strategy import Strategy
 from megamind.domain.strategies.ichimoku import IchimokuStrategy
+from megamind.domain.strategies.rsi import RsiStrategy
 from megamind.domain.strategies.sma_cross import SmaCrossStrategy
 from megamind.infrastructure.calculators.pandas_ichimoku_calculator import (
     PandasIchimokuCalculator,
@@ -10,4 +11,5 @@ from megamind.infrastructure.calculators.pandas_ichimoku_calculator import (
 STRATEGIES: dict[str, Callable[[], Strategy]] = {
     "ichimoku": lambda: IchimokuStrategy(calculator=PandasIchimokuCalculator()),
     "sma-cross": lambda: SmaCrossStrategy(fast_period=10, slow_period=30),
+    "rsi": lambda: RsiStrategy(period=14, oversold=30, overbought=70),
 }
