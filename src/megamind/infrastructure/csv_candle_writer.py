@@ -2,11 +2,12 @@ import csv
 from pathlib import Path
 
 from megamind.domain.candle import Candle, Candles
+from megamind.domain.interfaces.candle_writer import CandleWriter
 
 HEADER = ["timestamp", "open", "high", "low", "close", "volume"]
 
 
-class CsvCandleWriter:
+class CsvCandleWriter(CandleWriter):
     """Escribe las velas en el formato que lee `CsvCandleSource`."""
 
     def __init__(self, path: Path) -> None:

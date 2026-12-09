@@ -3,6 +3,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from megamind.application.download_candles import DownloadCandles
 from megamind.domain.errors import CandleGaps, NoCandlesFound
 from megamind.infrastructure.binance_candle_source import (
     INTERVAL_STEPS,
@@ -17,12 +18,11 @@ def main(argv: list[str]) -> int:
         args.base_url, args.pair, args.timeframe, args.start, args.end
     )
     try:
-        candles = source.load()
+        candles = DownloadCandles(source, CsvCandleWriter(args.out)).run()
     except (NoCandlesFound, CandleGaps) as error:
         print(error, file=sys.stderr)
         return 1
 
-    CsvCandleWriter(args.out).write(candles)
     print(
         f"Guardadas {len(candles)} velas de {args.pair} {args.timeframe} en {args.out}"
     )
