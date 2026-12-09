@@ -11,11 +11,12 @@ src/
 │   │   ├── candle.py           # Candle y Candles (colección de primera clase)
 │   │   ├── errors.py           # Errores de dominio (InsufficientCandles...)
 │   │   ├── portfolio.py        # Caja y posición, con comisiones
-│   │   ├── interfaces/         # Puertos: Strategy, IchimokuCalculator, CandleSource
+│   │   ├── interfaces/         # Puertos: Strategy, IchimokuCalculator, CandleSource, CandleWriter
 │   │   └── strategies/         # Una estrategia por fichero
 │   ├── application/            # Casos de uso que orquestan el dominio
+│   │   ├── download_candles.py # DownloadCandles: carga un rango de una fuente y lo guarda
 │   │   └── backtesting/        # Backtester, BacktestConfig, BacktestResult, Trade
-│   ├── infrastructure/         # Adaptadores: pandas, CSV, brokers
+│   ├── infrastructure/         # Adaptadores: pandas, CSV, Binance (histórico público)
 │   └── apps/                   # Puntos de entrada (CLI) y composición de dependencias
 └── tests/                      # Espejo de src/megamind
 ```
@@ -56,7 +57,6 @@ Puerto `Broker` en `domain/interfaces/` (`buy`, `sell`, `balance`), adaptador po
 | Puerto `Broker` y `PaperBroker` | Al operar en simulado | Ver arriba |
 | Take profit y stop dinámico (trailing) | Cuando una estrategia lo necesite en backtesting | Reglas en `domain/` junto al stop loss, no dentro de cada estrategia |
 | Short y apalancamiento | Si una estrategia lo pide | Ampliar `Portfolio` con su test |
-| Descarga de histórico por API | Al elegir exchange | Otra implementación de `CandleSource` |
 | Optimización de parámetros | Con 3+ estrategias comparables | Caso de uso en `application/` |
 
 ## Decisiones descartadas
