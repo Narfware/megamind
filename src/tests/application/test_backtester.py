@@ -332,17 +332,76 @@ class TestBacktester:
         # 950 / 96 unidades vendidas a 100 = 989,58: un 100 / 96 - 1 sobre lo invertido
         assert len(result.trades) == 2
         assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
-        assert result.trades[1] == Trade(
-            entry_time=hour(4),
-            exit_time=hour(5),
-            entry_price=96,
-            exit_price=100,
-            return_rate=100 / 96 - 1,
-            exit_reason=ExitReason.SIGNAL,
-        )
+        trade = result.trades[1]
+        assert (trade.entry_time, trade.exit_time) == (hour(4), hour(5))
+        assert (trade.entry_price, trade.exit_price) == (96, 100)
+        assert trade.return_rate == pytest.approx(100 / 96 - 1)
+        assert trade.exit_reason is ExitReason.SIGNAL
         assert result.equity_curve == pytest.approx(
             (1000, 1020, 950, 950, 989.5833333, 989.5833333)
         )
+
+    def test_a_sell_on_the_stop_candle_does_not_sell_twice(self) -> None:
+        result = self._run(
+            {1: Operation.BUY, 2: Operation.SELL}, WITH_STOP, STOP_PRICES[:3]
+        )
+
+        # El stop cierra en la vela 2 y su SELL se ignora: una sola operación
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(2),
+            entry=100,
+            exit_=95,
+            return_rate=-0.05,
+            exit_reason=ExitReason.STOP_LOSS,
+        )
+        assert result.equity_curve == pytest.approx((1000, 1020, 950))
+
+    def test_a_sell_after_a_stop_releases_the_block(self) -> None:
+        prices = STOP_PRICES + [(96, 100), (100, 104)]
+        orders = {1: Operation.BUY, 2: Operation.BUY, 3: Operation.SELL}
+        orders.update({4: Operation.BUY, 5: Operation.SELL})
+
+        result = self._run(orders, WITH_STOP, prices)
+
+        # La vela 3 vende (sin posición) y libera; la vela 4 compra a 96
+        assert len(result.trades) == 2
+        assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
+        trade = result.trades[1]
+        assert (trade.entry_time, trade.exit_time) == (hour(4), hour(5))
+        assert (trade.entry_price, trade.exit_price) == (96, 100)
+        assert trade.return_rate == pytest.approx(100 / 96 - 1)
+        assert trade.exit_reason is ExitReason.SIGNAL
+
+    def test_a_hold_on_the_stop_candle_releases_the_block(self) -> None:
+        prices = STOP_PRICES + [(96, 100)]
+        orders = {1: Operation.BUY, 2: Operation.HOLD, 3: Operation.BUY}
+        orders[4] = Operation.SELL
+
+        result = self._run(orders, WITH_STOP, prices)
+
+        # HOLD en la vela del stop cuenta para desbloquear: la vela 3 compra a 94
+        assert len(result.trades) == 2
+        assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
+        trade = result.trades[1]
+        assert (trade.entry_time, trade.exit_time) == (hour(3), hour(4))
+        assert (trade.entry_price, trade.exit_price) == (94, 96)
+        assert trade.return_rate == pytest.approx(96 / 94 - 1)
+        assert trade.exit_reason is ExitReason.SIGNAL
+
+    def test_a_sell_on_the_stop_candle_releases_the_block(self) -> None:
+        prices = STOP_PRICES + [(96, 100)]
+        orders = {1: Operation.BUY, 2: Operation.SELL, 3: Operation.BUY}
+        orders[4] = Operation.SELL
+
+        result = self._run(orders, WITH_STOP, prices)
+
+        # SELL en la vela del stop se ignora para ejecución, pero desbloquea
+        assert len(result.trades) == 2
+        assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
+        assert result.trades[1].entry_time == hour(3)
+        assert result.trades[1].exit_reason is ExitReason.SIGNAL
 
     def test_applies_the_fee_to_the_stop_exit(self) -> None:
         config = BacktestConfig(
