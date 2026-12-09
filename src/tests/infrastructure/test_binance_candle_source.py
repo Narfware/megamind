@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from megamind.domain.candle import Candle
-from megamind.domain.errors import CandleGaps, NoCandlesFound
+from megamind.domain.errors import CandleGaps, ExchangeUnavailable, NoCandlesFound
 from megamind.infrastructure.binance_candle_source import BinanceCandleSource
 from tests.fake_binance import FakeBinance, kline
 
@@ -108,4 +108,79 @@ class TestBinanceCandleSource:
         with pytest.raises(
             CandleGaps, match=r"2024-01-01T03:00:00 -> 2024-01-01T05:00:00"
         ):
+            source.load()
+
+    def test_raises_candle_gaps_when_the_range_starts_before_the_first_candle(
+        self, binance: FakeBinance
+    ) -> None:
+        binance.klines = [kline(START + HOUR * i) for i in range(2, 6)]
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "1h", START, START + timedelta(hours=6)
+        )
+
+        with pytest.raises(CandleGaps) as error:
+            source.load()
+
+        assert str(error.value) == (
+            "Hay huecos en las velas: 2024-01-01T00:00:00 -> 2024-01-01T02:00:00"
+        )
+
+    def test_checks_gaps_with_the_step_of_the_interval(
+        self, binance: FakeBinance
+    ) -> None:
+        # Velas de 4h a las 00:00, 04:00 y 12:00: solo falta la de 08:00
+        binance.klines = [kline(START + timedelta(hours=h)) for h in (0, 4, 12)]
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "4h", START, START + timedelta(hours=16)
+        )
+
+        with pytest.raises(CandleGaps) as error:
+            source.load()
+
+        assert str(error.value) == (
+            "Hay huecos en las velas: 2024-01-01T04:00:00 -> 2024-01-01T12:00:00"
+        )
+
+
+class TestBinanceCandleSourceErrors:
+    def test_raises_exchange_unavailable_with_the_code_when_rate_limited(
+        self, binance: FakeBinance
+    ) -> None:
+        binance.failure = (429, b'{"code":-1003,"msg":"Too many requests."}')
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "1h", START, START + HOUR
+        )
+
+        with pytest.raises(ExchangeUnavailable, match="429"):
+            source.load()
+
+    def test_raises_exchange_unavailable_with_the_code_on_server_errors(
+        self, binance: FakeBinance
+    ) -> None:
+        binance.failure = (503, b"<html>Service Unavailable</html>")
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "1h", START, START + HOUR
+        )
+
+        with pytest.raises(ExchangeUnavailable, match="503"):
+            source.load()
+
+    def test_raises_exchange_unavailable_when_a_400_body_is_not_json(
+        self, binance: FakeBinance
+    ) -> None:
+        binance.failure = (400, b"<html>Bad Request</html>")
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "1h", START, START + HOUR
+        )
+
+        with pytest.raises(ExchangeUnavailable, match="400"):
+            source.load()
+
+    def test_raises_exchange_unavailable_when_the_connection_fails(self) -> None:
+        # Puerto 1 de loopback: nadie escucha ahí, así que la conexión se rechaza
+        source = BinanceCandleSource(
+            "http://127.0.0.1:1", "BTCUSDT", "1h", START, START + HOUR
+        )
+
+        with pytest.raises(ExchangeUnavailable):
             source.load()

@@ -33,6 +33,8 @@ class FakeBinance:
         self.klines: list[list[object]] = []
         self.symbols = {"BTCUSDT"}
         self.requests: list[dict[str, str]] = []
+        # Si se fija, todas las peticiones responden con este (estado, cuerpo)
+        self.failure: tuple[int, bytes] | None = None
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
@@ -48,12 +50,14 @@ class FakeBinance:
         self._server.shutdown()
         self._server.server_close()
 
-    def answer(self, query: dict[str, str]) -> tuple[int, object]:
+    def answer(self, query: dict[str, str]) -> tuple[int, bytes]:
+        if self.failure is not None:
+            return self.failure
         if query["symbol"] not in self.symbols:
-            return 400, {"code": -1121, "msg": "Invalid symbol."}
+            return 400, json.dumps({"code": -1121, "msg": "Invalid symbol."}).encode()
         start, end = int(query["startTime"]), int(query["endTime"])
         page = [kline for kline in self.klines if start <= kline[0] <= end]
-        return 200, page[: int(query["limit"])]
+        return 200, json.dumps(page[: int(query["limit"])]).encode()
 
     def _handler(self) -> type[BaseHTTPRequestHandler]:
         fake = self
@@ -62,8 +66,7 @@ class FakeBinance:
             def do_GET(self) -> None:
                 query = dict(parse_qsl(urlsplit(self.path).query))
                 fake.requests.append(query)
-                status, body = fake.answer(query)
-                payload = json.dumps(body).encode()
+                status, payload = fake.answer(query)
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))

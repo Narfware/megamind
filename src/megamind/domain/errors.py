@@ -18,6 +18,10 @@ class NoCandlesFound(Exception):
     pass
 
 
+class ExchangeUnavailable(Exception):
+    pass
+
+
 class CandleGaps(Exception):
     def __init__(self, gaps: list[tuple[datetime, datetime]]) -> None:
         described = ", ".join(
