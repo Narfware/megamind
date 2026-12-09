@@ -1,65 +1,64 @@
 from datetime import datetime, timedelta
+
 from megamind.domain.candle import Candle, Candles
+
+START = datetime(2024, 1, 1)
+STEP = timedelta(hours=1)
 
 
 class CandlesMother:
     @staticmethod
     def closes_above_cloud() -> Candles:
-        timestamp = datetime.now()
-        prices = list(range(100, 160))
-
-        candles = Candles()
-        for price in prices:
-            candles.append(
-                Candle(
-                    timestamp=timestamp,
-                    open=price - 2,
-                    high=price + 2,
-                    low=price - 3,
-                    close=price,
-                    volume=1000,
-                )
-            )
-            timestamp += timedelta(hours=1)
-        return candles
+        return CandlesMother._around(closes=[float(p) for p in range(100, 200)])
 
     @staticmethod
     def closes_under_cloud() -> Candles:
-        timestamp = datetime.now()
-        prices = list(range(160, 100, -1))
-
-        candles = Candles()
-        for price in prices:
-            candles.append(
-                Candle(
-                    timestamp=timestamp,
-                    open=price + 2,
-                    high=price + 3,
-                    low=price - 2,
-                    close=price,
-                    volume=1000,
-                )
-            )
-            timestamp += timedelta(hours=1)
-        return candles
+        return CandlesMother._around(closes=[float(p) for p in range(200, 100, -1)])
 
     @staticmethod
     def closes_inside_cloud() -> Candles:
-        timestamp = datetime.now()
-        prices = [106 + ((-0.5) if i % 2 == 0 else 0.5) for i in range(60)]
+        # Sube 50 velas y se queda oscilando dentro de la nube que dejó la subida
+        ramp = [100.0 + i for i in range(50)]
+        plateau = [136 + (-0.5 if i % 2 == 0 else 0.5) for i in range(50)]
+        return CandlesMother._around(closes=ramp + plateau)
 
-        candles = Candles()
-        for price in prices:
-            candles.append(
-                Candle(
-                    timestamp=timestamp,
-                    open=price - 0.5,
-                    high=price + 0.5,
-                    low=price - 1,
-                    close=price,
-                    volume=1000,
-                )
+    @staticmethod
+    def rising(count: int) -> Candles:
+        return CandlesMother._around(closes=[100.0 + i for i in range(count)])
+
+    @staticmethod
+    def falling(count: int) -> Candles:
+        return CandlesMother._around(closes=[100.0 + count - i for i in range(count)])
+
+    @staticmethod
+    def flat(count: int) -> Candles:
+        return CandlesMother._around(closes=[100.0] * count)
+
+    @staticmethod
+    def from_open_close(prices: list[tuple[float, float]]) -> Candles:
+        """Velas con la apertura y el cierre dados. Máximo y mínimo salen de ellos."""
+        return Candles(
+            Candle(
+                timestamp=START + STEP * index,
+                open=open_,
+                high=max(open_, close),
+                low=min(open_, close),
+                close=close,
+                volume=1000,
             )
-            timestamp += timedelta(hours=1)
+            for index, (open_, close) in enumerate(prices)
+        )
 
-        return candles
+    @staticmethod
+    def _around(closes: list[float]) -> Candles:
+        return Candles(
+            Candle(
+                timestamp=START + STEP * index,
+                open=close - 0.5,
+                high=close + 2,
+                low=close - 3,
+                close=close,
+                volume=1000,
+            )
+            for index, close in enumerate(closes)
+        )

@@ -13,41 +13,39 @@ class PandasIchimokuCalculator(IchimokuCalculator):
     SENKOU_B_PERIOD = 52
     DISPLACEMENT = 26
 
+    @property
+    def min_candles(self) -> int:
+        # La nube de hoy es la calculada hace DISPLACEMENT velas: hasta entonces
+        # Senkou B es NaN y las comparaciones darían HOLD en silencio.
+        return self.SENKOU_B_PERIOD + self.DISPLACEMENT
+
     def compute(self, candles: Candles) -> IchimokuResult:
+        candles.require(self.min_candles)
         df = pd.DataFrame(
             {
-                "timestamp": [c.timestamp for c in candles],
+                "timestamp": candles.timestamps(),
                 "high": candles.highs(),
                 "low": candles.lows(),
                 "close": candles.closes(),
             }
         ).set_index("timestamp")
 
-        tenkan = (
-            df["high"].rolling(self.TENKAN_PERIOD).max()
-            + df["low"].rolling(self.TENKAN_PERIOD).min()
-        ) / 2
-
-        kijun = (
-            df["high"].rolling(self.KIJUN_PERIOD).max()
-            + df["low"].rolling(self.KIJUN_PERIOD).min()
-        ) / 2
-
+        tenkan = self._midpoint(df, self.TENKAN_PERIOD)
+        kijun = self._midpoint(df, self.KIJUN_PERIOD)
         senkou_a = ((tenkan + kijun) / 2).shift(self.DISPLACEMENT)
-
-        senkou_b = (
-            (
-                df["high"].rolling(self.SENKOU_B_PERIOD).max()
-                + df["low"].rolling(self.SENKOU_B_PERIOD).min()
-            )
-            / 2
-        ).shift(self.DISPLACEMENT)
+        senkou_b = self._midpoint(df, self.SENKOU_B_PERIOD).shift(self.DISPLACEMENT)
 
         last_close = df["close"].iloc[-1]
         top = max(senkou_a.iloc[-1], senkou_b.iloc[-1])
         bottom = min(senkou_a.iloc[-1], senkou_b.iloc[-1])
 
         return IchimokuResult(
-            is_close_above_cloud=last_close > top,
-            is_close_under_cloud=last_close < bottom,
+            is_close_above_cloud=bool(last_close > top),
+            is_close_under_cloud=bool(last_close < bottom),
         )
+
+    @staticmethod
+    def _midpoint(df: pd.DataFrame, period: int) -> pd.Series:
+        highest = df["high"].rolling(period).max()
+        lowest = df["low"].rolling(period).min()
+        return (highest + lowest) / 2

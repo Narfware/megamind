@@ -11,5 +11,9 @@ class IchimokuResult:
 
 
 class IchimokuCalculator(ABC):
+    @property
+    @abstractmethod
+    def min_candles(self) -> int: ...
+
     @abstractmethod
     def compute(self, candles: Candles) -> IchimokuResult: ...
