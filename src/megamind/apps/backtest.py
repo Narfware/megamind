@@ -10,14 +10,18 @@ from megamind.infrastructure.csv_candle_source import CsvCandleSource
 
 
 def main(argv: list[str]) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        config = BacktestConfig(
+            initial_cash=args.cash,
+            fee_rate=args.fee,
+            stop_loss_rate=args.stop_loss,
+            position_fraction=args.position_size,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     candles = CsvCandleSource(args.csv).load()
-    config = BacktestConfig(
-        initial_cash=args.cash,
-        fee_rate=args.fee,
-        stop_loss_rate=args.stop_loss,
-        position_fraction=args.position_size,
-    )
 
     for name in args.strategy:
         result = Backtester(STRATEGIES[name](), config).run(candles)

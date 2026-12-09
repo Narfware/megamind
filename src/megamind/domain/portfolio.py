@@ -1,7 +1,8 @@
 class Portfolio:
-    """Caja y posición de un activo, todo dentro o todo fuera, con comisiones.
+    """Caja y posición de un activo, con comisiones.
 
-    `buy` invierte `position_fraction` de la caja; el resto se queda en caja.
+    Una sola posición a la vez. `buy` invierte `position_fraction` de la caja
+    (1.0 = toda); el resto se queda en caja. `sell` vende toda la posición.
     """
 
     def __init__(self, cash: float, fee_rate: float, position_fraction: float) -> None:
