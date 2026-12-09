@@ -141,6 +141,42 @@ class TestBinanceCandleSource:
             "Hay huecos en las velas: 2024-01-01T04:00:00 -> 2024-01-01T12:00:00"
         )
 
+    def test_accepts_a_start_that_is_not_aligned_to_the_interval(
+        self, binance: FakeBinance
+    ) -> None:
+        # Con start a las 01:00 y velas de 4h, la primera esperada es la de las 04:00
+        binance.klines = [kline(START + timedelta(hours=h)) for h in (4, 8, 12)]
+        source = BinanceCandleSource(
+            binance.base_url,
+            "BTCUSDT",
+            "4h",
+            START + timedelta(hours=1),
+            START + timedelta(hours=13),
+        )
+
+        candles = source.load()
+
+        assert len(candles) == 3
+
+    def test_raises_candle_gaps_when_the_first_candle_is_late_for_an_unaligned_start(
+        self, binance: FakeBinance
+    ) -> None:
+        binance.klines = [kline(START + timedelta(hours=h)) for h in (8, 12)]
+        source = BinanceCandleSource(
+            binance.base_url,
+            "BTCUSDT",
+            "4h",
+            START + timedelta(hours=1),
+            START + timedelta(hours=13),
+        )
+
+        with pytest.raises(CandleGaps) as error:
+            source.load()
+
+        assert str(error.value) == (
+            "Hay huecos en las velas: 2024-01-01T04:00:00 -> 2024-01-01T08:00:00"
+        )
+
 
 class TestBinanceCandleSourceErrors:
     def test_raises_exchange_unavailable_with_the_code_when_rate_limited(
