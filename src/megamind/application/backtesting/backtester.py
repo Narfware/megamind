@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from megamind.application.backtesting.backtest_config import BacktestConfig
 from megamind.application.backtesting.backtest_result import BacktestResult
 from megamind.application.backtesting.simulation import Simulation
@@ -34,7 +36,8 @@ class Backtester:
         )
 
     def _buy_and_hold_equity(self, candles: Candles, first: int) -> float:
-        baseline = Simulation(self._config)
+        # Mismo tamaño de posición, sin stop loss: solo compara la estrategia
+        baseline = Simulation(replace(self._config, stop_loss_rate=None))
         baseline.execute(Operation.BUY, candles[first])
         for index in range(first + 1, len(candles)):
             baseline.execute(Operation.HOLD, candles[index])

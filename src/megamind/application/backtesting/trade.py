@@ -1,5 +1,12 @@
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
+
+
+class ExitReason(StrEnum):
+    SIGNAL = "signal"
+    STOP_LOSS = "stop_loss"
+    END_OF_DATA = "end_of_data"
 
 
 @dataclass(frozen=True)
@@ -8,7 +15,8 @@ class Trade:
     exit_time: datetime
     entry_price: float
     exit_price: float
-    return_rate: float  # Neto de comisiones
+    return_rate: float  # Neto de comisiones, sobre el capital invertido
+    exit_reason: ExitReason
 
     def is_winner(self) -> bool:
         return self.return_rate > 0

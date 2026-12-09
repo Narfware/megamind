@@ -54,7 +54,7 @@ Puerto `Broker` en `domain/interfaces/` (`buy`, `sell`, `balance`), adaptador po
 | Qué | Cuándo | Cómo |
 | --- | --- | --- |
 | Puerto `Broker` y `PaperBroker` | Al operar en simulado | Ver arriba |
-| Gestión de riesgo (stop loss, tamaño de posición) | Cuando una estrategia lo necesite en backtesting | Value objects y reglas en `domain/`, no dentro de cada estrategia |
+| Take profit y stop dinámico (trailing) | Cuando una estrategia lo necesite en backtesting | Reglas en `domain/` junto al stop loss, no dentro de cada estrategia |
 | Short y apalancamiento | Si una estrategia lo pide | Ampliar `Portfolio` con su test |
 | Descarga de histórico por API | Al elegir exchange | Otra implementación de `CandleSource` |
 | Optimización de parámetros | Con 3+ estrategias comparables | Caso de uso en `application/` |

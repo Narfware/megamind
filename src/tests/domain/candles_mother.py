@@ -57,6 +57,23 @@ class CandlesMother:
         )
 
     @staticmethod
+    def from_open_high_low_close(
+        prices: list[tuple[float, float, float, float]],
+    ) -> Candles:
+        """Velas con apertura, máximo, mínimo y cierre dados, para velas con mecha."""
+        return Candles(
+            Candle(
+                timestamp=START + STEP * index,
+                open=open_,
+                high=high,
+                low=low,
+                close=close,
+                volume=1000,
+            )
+            for index, (open_, high, low, close) in enumerate(prices)
+        )
+
+    @staticmethod
     def _around(closes: list[float]) -> Candles:
         return Candles(
             Candle(
