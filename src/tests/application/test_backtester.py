@@ -4,7 +4,7 @@ import pytest
 
 from megamind.application.backtesting.backtest_config import BacktestConfig
 from megamind.application.backtesting.backtester import Backtester
-from megamind.application.backtesting.trade import Trade
+from megamind.application.backtesting.trade import ExitReason, Trade
 from megamind.domain.candle import Candles
 from megamind.domain.errors import InsufficientCandles
 from megamind.domain.interfaces.strategy import Operation, Strategy, StrategyResult
@@ -12,7 +12,9 @@ from tests.domain.candles_mother import START, STEP, CandlesMother
 
 # Apertura y cierre de cada vela. Las órdenes se ejecutan a la apertura.
 PRICES = [(100, 100), (100, 105), (110, 115), (120, 118), (90, 95), (80, 70)]
-NO_FEES = BacktestConfig(initial_cash=1000, fee_rate=0)
+NO_FEES = BacktestConfig(
+    initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=1.0
+)
 
 
 class ScriptedStrategy(Strategy):
@@ -42,12 +44,14 @@ def assert_single_trade(
     entry: float,
     exit_: float,
     return_rate: float,
+    exit_reason: ExitReason,
 ) -> None:
     assert len(trades) == 1
     trade = trades[0]
     assert (trade.entry_time, trade.exit_time) == (entry_time, exit_time)
     assert (trade.entry_price, trade.exit_price) == (entry, exit_)
     assert trade.return_rate == pytest.approx(return_rate)
+    assert trade.exit_reason is exit_reason
 
 
 class TestBacktester:
@@ -64,14 +68,22 @@ class TestBacktester:
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, NO_FEES)
 
         assert_single_trade(
-            result.trades, hour(1), hour(3), entry=100, exit_=120, return_rate=0.2
+            result.trades,
+            hour(1),
+            hour(3),
+            entry=100,
+            exit_=120,
+            return_rate=0.2,
+            exit_reason=ExitReason.SIGNAL,
         )
         assert result.final_equity == 1200
         assert result.equity_curve == (1000, 1050, 1150, 1200, 1200, 1200)
         assert result.total_return() == pytest.approx(0.2)
 
     def test_applies_the_fee_on_every_buy_and_sell(self) -> None:
-        config = BacktestConfig(initial_cash=1000, fee_rate=0.01)
+        config = BacktestConfig(
+            initial_cash=1000, fee_rate=0.01, stop_loss_rate=None, position_fraction=1.0
+        )
 
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
 
@@ -83,7 +95,13 @@ class TestBacktester:
         result = self._run({1: Operation.BUY}, NO_FEES)
 
         assert_single_trade(
-            result.trades, hour(1), hour(5), entry=100, exit_=70, return_rate=-0.3
+            result.trades,
+            hour(1),
+            hour(5),
+            entry=100,
+            exit_=70,
+            return_rate=-0.3,
+            exit_reason=ExitReason.END_OF_DATA,
         )
         assert result.final_equity == 700
 
@@ -130,6 +148,53 @@ class TestBacktester:
 
         with pytest.raises(InsufficientCandles):
             Backtester(ScriptedStrategy({}), NO_FEES).run(candles)
+
+    def test_buys_only_the_position_fraction_of_the_cash(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=0.5
+        )
+
+        result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
+
+        # Invierte 500 a 100 (5 unidades) y vende a 120: 600. La otra mitad no se toca
+        assert_single_trade(
+            result.trades,
+            hour(1),
+            hour(3),
+            entry=100,
+            exit_=120,
+            return_rate=0.2,
+            exit_reason=ExitReason.SIGNAL,
+        )
+        assert result.equity_curve == pytest.approx(
+            (1000, 1025, 1075, 1100, 1100, 1100)
+        )
+        assert result.final_equity == pytest.approx(1100)
+        assert result.total_return() == pytest.approx(0.1)
+
+    @pytest.mark.parametrize("stop_loss_rate", [1, 1.2, -0.05])
+    def test_rejects_a_stop_loss_rate_outside_zero_and_one_exclusive(
+        self, stop_loss_rate: float
+    ) -> None:
+        with pytest.raises(ValueError):
+            BacktestConfig(
+                initial_cash=1000,
+                fee_rate=0,
+                stop_loss_rate=stop_loss_rate,
+                position_fraction=1,
+            )
+
+    @pytest.mark.parametrize("position_fraction", [0, 1.1, -0.5])
+    def test_rejects_a_position_fraction_outside_zero_exclusive_and_one(
+        self, position_fraction: float
+    ) -> None:
+        with pytest.raises(ValueError):
+            BacktestConfig(
+                initial_cash=1000,
+                fee_rate=0,
+                stop_loss_rate=None,
+                position_fraction=position_fraction,
+            )
 
     @staticmethod
     def _run(orders: dict[int, Operation], config: BacktestConfig):

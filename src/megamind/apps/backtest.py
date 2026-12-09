@@ -12,7 +12,12 @@ from megamind.infrastructure.csv_candle_source import CsvCandleSource
 def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     candles = CsvCandleSource(args.csv).load()
-    config = BacktestConfig(initial_cash=args.cash, fee_rate=args.fee)
+    config = BacktestConfig(
+        initial_cash=args.cash,
+        fee_rate=args.fee,
+        stop_loss_rate=args.stop_loss,
+        position_fraction=args.position_size,
+    )
 
     for name in args.strategy:
         result = Backtester(STRATEGIES[name](), config).run(candles)
@@ -47,6 +52,15 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--cash", type=float, default=10_000.0)
     parser.add_argument("--fee", type=float, default=0.001, help="Por operación")
+    parser.add_argument(
+        "--stop-loss", type=float, help="Cierre si cae este % desde la compra (0.05)"
+    )
+    parser.add_argument(
+        "--position-size",
+        type=float,
+        default=1.0,
+        help="Fracción de la caja que se invierte en cada compra (0.5 = la mitad)",
+    )
     return parser
 
 
