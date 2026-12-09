@@ -1,0 +1,32 @@
+[project]
+name = "megamind"
+version = "0.1.0"
+description = "Bot de trading para probar estrategias con backtesting"
+requires-python = ">=3.11"
+dependencies = ["pandas>=2.3"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["megamind*"]
+
+[tool.ruff]
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RET", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pandas".msg = "pandas solo se usa en megamind/infrastructure (ver docs/architecture.md)"
+"numpy".msg = "numpy solo se usa en megamind/infrastructure (ver docs/architecture.md)"
+
+[tool.ruff.lint.per-file-ignores]
+"src/megamind/infrastructure/**" = ["TID251"]
+"src/tests/**" = ["TID251"]

@@ -8,14 +8,20 @@ from megamind.domain.candle import Candles
 class Operation(StrEnum):
     BUY = "buy"
     SELL = "sell"
-    HOLD = "hodl"
+    HOLD = "hold"
 
 
 @dataclass(frozen=True)
 class StrategyResult:
-    operation: str
+    operation: Operation
 
 
 class Strategy(ABC):
+    @property
     @abstractmethod
-    def compute(self, candles: Candles) -> StrategyResult: ...
+    def min_candles(self) -> int:
+        """Velas necesarias para poder decidir. Con menos, `compute` falla."""
+
+    @abstractmethod
+    def compute(self, candles: Candles) -> StrategyResult:
+        """Decide con las velas dadas, la última es la actual. Sin efectos."""
