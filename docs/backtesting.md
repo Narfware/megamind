@@ -3,8 +3,17 @@
 Un backtest solo vale si sus supuestos son honestos. Estos son los de `Backtester`; cualquier cambio se discute en la PR.
 
 - **Sin mirar al futuro (lookahead).** La estrategia decide en la vela `i` con `candles.up_to(i)`. La orden se ejecuta al **precio de apertura de la vela `i + 1`**, no al cierre con el que se decidió.
-- **Solo largos, todo dentro o todo fuera.** `BUY` invierte toda la caja si no hay posición; `SELL` vende toda la posición si la hay; `HOLD` no hace nada. Las señales redundantes se ignoran.
+- **Solo largos, una posición a la vez.** `BUY` invierte `--position-size` (por defecto 1.0, toda la caja) si no hay posición; `SELL` vende toda la posición si la hay; `HOLD` no hace nada. Las señales redundantes se ignoran. El resto de la caja queda en efectivo y cuenta en el equity.
+- **Stop loss (opcional, `--stop-loss`).** El precio del stop es `precio_de_compra * (1 - stop_loss)`. En cada vela con posición abierta, si su **mínimo** toca el stop, la posición se cierra en esa vela:
+  - Al precio del stop, aunque la vela cierre por debajo.
+  - A la **apertura** si la vela abre ya por debajo del stop (hueco): ese es el precio real al que se podría vender.
+  - La orden de la estrategia de esa vela se ignora: no se vende ni se reentra en la misma vela.
+  - Si la compra ocurre en la vela y su mínimo toca el stop, la operación se cierra a ese stop en la misma vela.
+  - La operación queda con `exit_reason = stop_loss`.
+- **No reentrar tras un stop.** Tras un cierre por stop, los `BUY` se ignoran hasta que la estrategia emita `HOLD` o `SELL`. Sin esta regla, una estrategia que sigue diciendo "comprar" (como Ichimoku mientras el precio está sobre la nube) volvería a entrar en la vela siguiente. Un `HOLD` o `SELL` emitido en la vela del stop ya cuenta para desbloquear.
+- **Rentabilidad por operación.** `return_rate` es sobre el capital invertido en esa operación (`--position-size` de la caja), neto de comisiones. El resultado total sí incluye el efectivo que no se invirtió.
 - **Comisiones.** `BacktestConfig.fee_rate` se aplica en cada compra y cada venta. Un resultado sin comisiones no vale para comparar estrategias que operan mucho.
+- **Comprar y mantener con las mismas reglas de tamaño.** El benchmark usa el mismo `--position-size` pero no aplica stop loss: compara la estrategia contra quedarse dentro sin más.
 - **Posición abierta al final.** Se liquida al cierre de la última vela para que todas las operaciones estén cerradas y el equity final sea real.
 - **Calentamiento.** La primera decisión se toma cuando hay `strategy.min_candles` velas.
 - **Métricas.** Rentabilidad total, máxima caída (max drawdown), número de operaciones y porcentaje de aciertos. Compara siempre contra *comprar y mantener* (`buy_and_hold_return`).
@@ -17,4 +26,5 @@ Un buen resultado en un solo periodo no demuestra nada: antes de operar con dine
 ```bash
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --stop-loss 0.05 --position-size 0.5
 ```
