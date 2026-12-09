@@ -5,6 +5,9 @@ description = "Bot de trading para probar estrategias con backtesting"
 requires-python = ">=3.11"
 dependencies = ["pandas>=2.3"]
 
+[dependency-groups]
+dev = ["pytest>=8.4", "ruff>=0.14"]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

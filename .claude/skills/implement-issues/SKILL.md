@@ -41,7 +41,7 @@ Un modelo pequeño rinde cuando no tiene que adivinar. Tú ya has leído la issu
 - **Las convenciones que aplican**, resumidas y con el doc de donde salen (`CLAUDE.md`, `docs/good-practices.md`, `docs/testing.md`, `docs/architecture.md`, `docs/backtesting.md`). Por ejemplo: TDD; sin `else`/`elif`; imports absolutos; el dominio sin pandas; fechas fijas en los Mothers; la estrategia no mira al futuro. Que lea esos docs y la skill `pull-request` antes de escribir código.
 - **Ficheros de referencia:** uno o dos casos parecidos con su ruta, para que copie la forma (por ejemplo `strategies/ichimoku.py` y su test).
 - **Paralelo:** qué otras issues se hacen a la vez y sobre qué ficheros, para minimizar conflictos (sobre todo `apps/strategies.py`).
-- **Comprobaciones locales:** en el TDD solo los tests que toca (`pytest <ficheros>`). Antes de cada commit, `ruff check` y `ruff format --check`. La suite completa la repite CI al abrir la PR y en cada push (`.github/workflows/ci.yml`).
+- **Comprobaciones locales:** en el TDD solo los tests que toca (`uv run pytest <ficheros>`). Antes de cada commit, `uv run ruff check` y `uv run ruff format --check`. La suite completa la repite CI al abrir la PR y en cada push (`.github/workflows/ci.yml`).
 - **Cierre:** commit y PR contra `main` con `Closes #<n>`, según la skill `pull-request`. **No la mergea.** Tras abrirla, espera a que el job `check` termine y, si falla, lo arregla en la misma rama sin ocultarlo.
 - **Respuesta:** URL de la PR, rama, ruta del worktree, SHA del último commit, resultado del job `check` y lo que decidió sin estar en la issue.
 
@@ -63,7 +63,7 @@ Con CI en verde, lanza **otro agente nuevo** con `model: "sonnet"` (no un fork n
 
 **La revisión sale limpia:** mergea tú mismo, sin esperar al usuario, solo si:
 
-1. La rama está al día con `main`. Si no, el agente hace rebase sobre `origin/main`, pasa `ruff` y los tests de los ficheros con conflictos, `git push --force-with-lease` y espera a CI. Un rebase cambia el código que se mergea: va otra revisión con un agente Sonnet nuevo.
+1. La rama está al día con `main`. Si no, el agente hace rebase sobre `origin/main`, pasa `uv run ruff` y los tests de los ficheros con conflictos, `git push --force-with-lease` y espera a CI. Un rebase cambia el código que se mergea: va otra revisión con un agente Sonnet nuevo.
 2. El último commit es el que se revisó, y el job `check` aparece como `completed success` sobre él. Si no aparece, CI aún no ha arrancado: espera. Si el repo no tiene protección de rama, GitHub mergea aunque CI falle: compruébalo tú.
 
 ```bash

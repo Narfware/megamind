@@ -15,6 +15,6 @@ Un buen resultado en un solo periodo no demuestra nada: antes de operar con dine
 ## Lanzarlo
 
 ```bash
-python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
-python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross
 ```

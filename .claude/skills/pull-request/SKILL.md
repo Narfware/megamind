@@ -11,7 +11,7 @@ El usuario revisa todo antes de que llegue a `main`, así que nada se sube direc
 
 1. Parte de `main` actualizado: `git fetch origin main && git checkout -b <tipo>/<descripcion-corta> origin/main`.
    - Tipos: `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`.
-2. Antes de hacer commit: `ruff check`, `ruff format --check` y `pytest` (la suite es pequeña y rápida). CI (`.github/workflows/ci.yml`) lo repite en cada PR. Si CI falla, arréglalo o explícalo en la PR; no lo ocultes.
+2. Antes de hacer commit: `uv run ruff check`, `uv run ruff format --check` y `uv run pytest` (la suite es pequeña y rápida). CI (`.github/workflows/ci.yml`) lo repite en cada PR. Si CI falla, arréglalo o explícalo en la PR; no lo ocultes.
 3. Commits pequeños con mensaje en imperativo que explique el porqué.
 4. Push: `git push -u origin <rama>`.
 5. Abre la PR contra `main` con la API REST (en las sesiones cloud GraphQL está bloqueado, así que `gh pr create` falla):

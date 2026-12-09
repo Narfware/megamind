@@ -6,10 +6,11 @@ Arquitectura modular, testable y desacoplada del broker y de las librerías: ver
 
 ## Arrancar
 
+Requiere [uv](https://docs.astral.sh/uv/).
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-pytest
+uv sync
+uv run pytest
 ```
 
 ## Backtest
@@ -17,8 +18,8 @@ pytest
 Necesitas velas históricas en CSV (`timestamp,open,high,low,close,volume`, ISO 8601, orden cronológico):
 
 ```bash
-PYTHONPATH=src python -m megamind.apps.backtest --csv datos/btc_1h.csv
-PYTHONPATH=src python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
 ```
 
 Sin `--strategy` se comparan todas sobre los mismos datos. La salida incluye la rentabilidad, la de comprar y mantener, la máxima caída, el número de operaciones y los aciertos. Los supuestos del simulador (ejecución a la apertura siguiente, comisiones, solo largos) están en [docs/backtesting.md](docs/backtesting.md): léelos antes de fiarte de un resultado.
@@ -26,7 +27,7 @@ Sin `--strategy` se comparan todas sobre los mismos datos. La salida incluye la 
 ## Comprobaciones
 
 ```bash
-ruff check && ruff format --check && pytest
+uv run ruff check && uv run ruff format --check && uv run pytest
 ```
 
 ## Cómo trabajamos

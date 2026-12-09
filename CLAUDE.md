@@ -1,6 +1,6 @@
 # megamind
 
-Bot de trading en Python con el objetivo de **probar distintas estrategias y validarlas con backtesting** antes de operar con dinero. Código en `src/megamind`, tests en `src/tests` (espejo de `src/megamind`). Lint y formato con ruff (`ruff check`, `ruff format`), tests con pytest. Imports siempre absolutos (`from megamind...`), nunca relativos.
+Bot de trading en Python con el objetivo de **probar distintas estrategias y validarlas con backtesting** antes de operar con dinero. Código en `src/megamind`, tests en `src/tests` (espejo de `src/megamind`). Lint y formato con ruff (`uv run ruff check`, `uv run ruff format`), tests con pytest (`uv run pytest`). Dependencias con uv (`uv sync`, `uv add`, `uv add --dev`); `uv.lock` se commitea. Imports siempre absolutos (`from megamind...`), nunca relativos.
 
 ## Reglas que aplican siempre
 
@@ -12,4 +12,4 @@ Bot de trading en Python con el objetivo de **probar distintas estrategias y val
 - **Arquitectura** (capas, fronteras y cómo añadir una estrategia o un broker) → `docs/architecture.md`
 - **Backtesting** (supuestos para que un resultado no mienta) → `docs/backtesting.md`
 
-Antes de dar algo por hecho: `ruff check && ruff format --check && pytest`.
+Antes de dar algo por hecho: `uv run ruff check && uv run ruff format --check && uv run pytest`.
