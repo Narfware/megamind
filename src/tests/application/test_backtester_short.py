@@ -492,3 +492,72 @@ class TestShortTrailingStop:
         assert trade.exit_reason is ExitReason.TRAILING_STOP
         assert trade.exit_price == pytest.approx(103)
         assert result.final_equity == pytest.approx(970)
+
+
+class TestReentryAfterAShortExit:
+    def test_does_not_sell_again_while_the_strategy_keeps_saying_sell_after_a_stop(
+        self,
+    ) -> None:
+        # El stop (105) cierra el corto en la vela 2. El SELL de la vela 3 se ignora
+        result = run_ohlc(
+            {1: Operation.SELL, 2: Operation.SELL, 3: Operation.SELL},
+            [FLAT, FLAT, (100, 106, 97, 101), FLAT],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        assert len(result.trades) == 1
+        assert result.final_equity == pytest.approx(950)
+
+    def test_a_hold_unblocks_the_short_side_so_the_next_sell_opens_a_short(
+        self,
+    ) -> None:
+        result = run_ohlc(
+            {
+                1: Operation.SELL,
+                2: Operation.SELL,
+                3: Operation.HOLD,
+                4: Operation.SELL,
+            },
+            [FLAT, FLAT, (100, 106, 97, 101), FLAT, FLAT],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # Tras el HOLD, el SELL de la vela 4 abre otro corto a 100 con los 950
+        assert [trade.side for trade in result.trades] == [Side.SHORT, Side.SHORT]
+        assert result.trades[1].entry_price == 100
+        assert result.final_equity == pytest.approx(950)
+
+    def test_a_buy_unblocks_the_short_side_and_opens_a_long(self) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL, 2: Operation.SELL, 3: Operation.BUY},
+            [FLAT, FLAT, (100, 106, 97, 101), FLAT, FLAT],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # La señal contraria se ejecuta normalmente: BUY abre un largo a 100
+        assert [trade.side for trade in result.trades] == [Side.SHORT, Side.LONG]
+        assert result.final_equity == pytest.approx(950)
+
+    def test_a_liquidation_blocks_the_short_side_too(self) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL, 2: Operation.SELL, 3: Operation.SELL},
+            [FLAT, FLAT, (100, 205, 99, 102), FLAT],
+            short_config(),
+        )
+
+        assert [trade.exit_reason for trade in result.trades] == [
+            ExitReason.LIQUIDATION
+        ]
+        assert result.final_equity == 0
+
+    def test_a_buy_with_no_cash_left_after_a_liquidation_opens_nothing(self) -> None:
+        # Tras la liquidación no queda caja: el BUY de la vela 4 no puede abrir un
+        # largo de tamaño 0 (que daría una operación sin capital)
+        result = run_ohlc(
+            {1: Operation.SELL, 2: Operation.SELL, 4: Operation.BUY},
+            [FLAT, FLAT, (100, 205, 99, 102), FLAT, FLAT],
+            short_config(),
+        )
+
+        assert len(result.trades) == 1
+        assert result.final_equity == 0

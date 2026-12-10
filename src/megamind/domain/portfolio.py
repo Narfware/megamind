@@ -37,9 +37,9 @@ class Portfolio:
 
     def open_long(self, price: float) -> float:
         """Invierte `position_fraction` de la caja. Devuelve lo invertido."""
-        if self.is_invested():
-            return 0.0
         invested = self._cash * self._position_fraction
+        if self.is_invested() or invested == 0:
+            return 0.0
         self._position = LongPosition(
             units=invested * (1 - self._fee_rate) / price, fee_rate=self._fee_rate
         )
@@ -48,9 +48,9 @@ class Portfolio:
 
     def open_short(self, price: float) -> float:
         """Reserva `position_fraction` de la caja como garantía. Devuelve esa cifra."""
-        if self.is_invested():
-            return 0.0
         margin = self._cash * self._position_fraction
+        if self.is_invested() or margin == 0:
+            return 0.0
         self._position = ShortPosition(
             units=margin * (1 - self._fee_rate) / price,
             entry_price=price,

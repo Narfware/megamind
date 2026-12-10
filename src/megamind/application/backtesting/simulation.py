@@ -36,7 +36,8 @@ class Simulation:
             config.funding_rate,
         )
         self._trade: OpenTrade | None = None
-        self._reentry_blocked = False
+        # Señal que se ignora tras un stop o una liquidación, hasta HOLD o la contraria
+        self._blocked: Operation | None = None
         self._trades: list[Trade] = []
         self._equity_curve = [config.initial_cash]
 
@@ -52,8 +53,8 @@ class Simulation:
         # y, en ese caso, la orden de la estrategia de esta vela se ignora
         if not self._stop_out(candle):
             self._apply(operation, candle, atr)
-        if operation is not Operation.BUY:
-            self._reentry_blocked = False
+        if operation is not self._blocked:
+            self._blocked = None
         if self._trade is not None:
             self._trade.observe(candle)
         self._equity_curve.append(self._portfolio.equity(candle.close))
@@ -66,13 +67,15 @@ class Simulation:
         return Outcome(final_equity, tuple(self._trades), tuple(self._equity_curve))
 
     def _apply(self, operation: Operation, candle: Candle, atr: float | None) -> None:
+        if operation is self._blocked:
+            return
         if operation is Operation.BUY:
             self._buy(candle, atr)
         if operation is Operation.SELL:
             self._sell(candle, atr)
 
     def _buy(self, candle: Candle, atr: float | None) -> None:
-        if self._portfolio.side() is Side.LONG or self._reentry_blocked:
+        if self._portfolio.side() is Side.LONG:
             return
         # Con un corto abierto, BUY lo cierra y abre el largo en la misma apertura
         self._close(candle.timestamp, candle.open, ExitReason.SIGNAL)
@@ -88,6 +91,8 @@ class Simulation:
 
     def _open(self, side: Side, candle: Candle, atr: float | None) -> None:
         invested = self._portfolio.open(side, candle.open)
+        if invested == 0:
+            return
         self._trade = OpenTrade(
             Entry(side, candle.timestamp, candle.open, invested),
             self._new_stop(side, candle.open, atr),
@@ -102,8 +107,8 @@ class Simulation:
         exit_ = self._trade.exit_for(candle, self._portfolio.liquidation_price())
         if exit_ is None:
             return False
+        self._blocked = self._trade.reentry_signal()
         self._close(candle.timestamp, exit_.price, exit_.reason)
-        self._reentry_blocked = True
         return True
 
     def _new_stop(self, side: Side, entry_price: float, atr: float | None) -> Stop:
