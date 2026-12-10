@@ -55,6 +55,23 @@ class CandlesMother:
         return CandlesMother.from_open_close(flat + first_swing + flat + second_swing)
 
     @staticmethod
+    def sustained_fall(count: int) -> Candles:
+        """Cae 1 punto por vela, sin rebotes."""
+        return CandlesMother._chained([300.0 - index for index in range(count)])
+
+    @staticmethod
+    def sustained_rise(count: int) -> Candles:
+        """Sube 1 punto por vela, sin retrocesos."""
+        return CandlesMother._chained([100.0 + index for index in range(count)])
+
+    @staticmethod
+    def sideways_range(count: int) -> Candles:
+        """Oscila entre 100 y 110 en ciclos de 20 velas (sube 10 y baja 10)."""
+        return CandlesMother._chained(
+            [100.0 + 10 - abs(index % 20 - 10) for index in range(count)]
+        )
+
+    @staticmethod
     def from_open_close(prices: list[tuple[float, float]]) -> Candles:
         """Velas con la apertura y el cierre dados. Máximo y mínimo salen de ellos."""
         return Candles(
@@ -85,6 +102,16 @@ class CandlesMother:
             )
             for index, (open_, high, low, close) in enumerate(prices)
         )
+
+    @staticmethod
+    def _chained(closes: list[float]) -> Candles:
+        """Cada vela abre donde cerró la anterior y su mecha no sobresale del cuerpo.
+
+        Así un máximo o mínimo de vela solo lo marca el propio cierre o la apertura,
+        sin que una mecha fija (como en `_around`) decida una ruptura.
+        """
+        opens = [closes[0], *closes[:-1]]
+        return CandlesMother.from_open_close(list(zip(opens, closes, strict=True)))
 
     @staticmethod
     def _around(closes: list[float]) -> Candles:
