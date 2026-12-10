@@ -3,16 +3,13 @@ from datetime import datetime
 
 from megamind.application.backtesting.backtest_config import BacktestConfig
 from megamind.application.backtesting.open_trade import Entry, OpenTrade
-from megamind.application.backtesting.stops import (
-    NO_LEVEL,
-    FixedStop,
-    Stop,
-    TrailingStop,
-)
+from megamind.application.backtesting.stops import FixedStop, Stop, TrailingStop
 from megamind.application.backtesting.trade import ExitReason, Trade
 from megamind.domain.candle import Candle
 from megamind.domain.interfaces.strategy import Operation
 from megamind.domain.portfolio import Portfolio
+from megamind.domain.side import Side
+from megamind.domain.stop_rules import stop_rules_for
 
 
 @dataclass(frozen=True)
@@ -92,11 +89,16 @@ class Simulation:
         return True
 
     def _new_stop(self, entry_price: float, atr: float | None) -> Stop:
+        rules = stop_rules_for(Side.LONG)
         if self._config.trailing_atr is not None:
-            return TrailingStop(self._config.trailing_atr.multiplier, entry_price, atr)
+            return TrailingStop(
+                rules, self._config.trailing_atr.multiplier, entry_price, atr
+            )
         if self._config.stop_loss_rate is not None:
-            return FixedStop(entry_price * (1 - self._config.stop_loss_rate))
-        return FixedStop(NO_LEVEL)
+            return FixedStop(
+                rules, rules.fixed_level(entry_price, self._config.stop_loss_rate)
+            )
+        return FixedStop(rules, rules.unset_level)
 
     def _close(self, time: datetime, price: float, reason: ExitReason) -> None:
         if self._trade is None:

@@ -1,12 +1,9 @@
-import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 from megamind.application.backtesting.trade import ExitReason
 from megamind.domain.candle import Candle
-
-# Sin stop, el nivel queda por debajo de cualquier precio: nunca se alcanza
-NO_LEVEL = -math.inf
+from megamind.domain.stop_rules import StopRules
 
 
 @dataclass(frozen=True)
@@ -16,12 +13,15 @@ class Exit:
 
 
 class Stop(ABC):
-    """Nivel que protege una posición larga. Ver docs/backtesting.md."""
+    """Nivel que protege una posición. Ver docs/backtesting.md."""
+
+    def __init__(self, rules: StopRules) -> None:
+        self._rules = rules
 
     @property
     @abstractmethod
     def level(self) -> float:
-        """Precio del stop, o `NO_LEVEL` si no hay."""
+        """Precio del stop, o `rules.unset_level` si no hay."""
 
     @property
     @abstractmethod
@@ -37,16 +37,18 @@ class Stop(ABC):
         """Registra una vela ya ejecutada, nunca la que se evalúa."""
 
     def exit_for(self, candle: Candle) -> Exit | None:
-        """Salida si el mínimo de la vela toca el stop: a la apertura si hubo hueco."""
-        if candle.low > self.level:
+        """Salida si el extremo adverso de la vela toca el stop: a la apertura si
+        hubo hueco."""
+        if not self._rules.is_hit(candle, self.level):
             return None
-        return Exit(min(candle.open, self.level), self.reason)
+        return Exit(self._rules.exit_price(candle, self.level), self.reason)
 
 
 class FixedStop(Stop):
-    """Nivel fijo. `FixedStop(NO_LEVEL)` es la ausencia de stop."""
+    """Nivel fijo. `FixedStop(rules, rules.unset_level)` es la ausencia de stop."""
 
-    def __init__(self, level: float) -> None:
+    def __init__(self, rules: StopRules, level: float) -> None:
+        super().__init__(rules)
         self._level = level
 
     @property
@@ -61,22 +63,27 @@ class FixedStop(Stop):
         """Un nivel fijo no depende del ATR."""
 
     def observe(self, candle: Candle) -> None:
-        """Un nivel fijo no depende de los máximos."""
+        """Un nivel fijo no depende de los extremos de las velas."""
 
 
 class TrailingStop(Stop):
-    """Stop que sigue al máximo alcanzado, `multiplier` ATR por debajo.
+    """Stop que sigue al extremo favorable alcanzado, `multiplier` ATR por detrás.
 
-    Solo sube: nunca baja. Si al comprar aún no hay ATR, no hay stop hasta que
-    lo haya. Ver docs/backtesting.md.
+    Solo se acerca al precio: nunca se aleja. Si al abrir aún no hay ATR, no hay stop
+    hasta que lo haya. Ver docs/backtesting.md.
     """
 
     def __init__(
-        self, multiplier: float, entry_price: float, atr: float | None
+        self,
+        rules: StopRules,
+        multiplier: float,
+        entry_price: float,
+        atr: float | None,
     ) -> None:
+        super().__init__(rules)
         self._multiplier = multiplier
-        self._peak = entry_price
-        self._level = NO_LEVEL
+        self._best = entry_price
+        self._level = rules.unset_level
         self.update(atr)
 
     @property
@@ -88,14 +95,14 @@ class TrailingStop(Stop):
         return ExitReason.TRAILING_STOP
 
     def update(self, atr: float | None) -> None:
-        """Sube el stop al máximo menos `multiplier` ATR, si queda más alto."""
+        """Lleva el stop al extremo menos `multiplier` ATR, si queda más cerca."""
         if atr is None:
             return
-        candidate = self._peak - self._multiplier * atr
-        if candidate <= self._level:
+        candidate = self._rules.trailing_level(self._best, self._multiplier * atr)
+        if not self._rules.is_tighter(candidate, self._level):
             return
         self._level = candidate
 
     def observe(self, candle: Candle) -> None:
-        """Registra el máximo de una vela ya ejecutada, nunca de la que se evalúa."""
-        self._peak = max(self._peak, candle.high)
+        """Registra el extremo de una vela ya ejecutada, nunca de la que se evalúa."""
+        self._best = self._rules.best_extreme(self._best, candle)
