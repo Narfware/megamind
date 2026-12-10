@@ -51,6 +51,45 @@ class TestBacktestAdxFilter:
         assert "== rsi + adx>=25 ==" in output
         assert output.count("Prueba (") == 2
 
+    def test_applies_the_filter_with_a_custom_period(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = write_candles_csv(
+            tmp_path / "candles.csv", CandlesMother.rising(count=120)
+        )
+
+        exit_code = main(
+            [
+                "--csv",
+                str(path),
+                "--strategy",
+                "sma-cross",
+                "--adx-min",
+                "25",
+                "--adx-period",
+                "10",
+            ]
+        )
+
+        assert exit_code == 0
+        assert "== sma-cross + adx>=25 ==" in capsys.readouterr().out
+
+    def test_exits_with_usage_error_when_adx_period_has_no_adx_min(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with pytest.raises(SystemExit) as error:
+            main(
+                [
+                    "--csv",
+                    str(tmp_path / "missing.csv"),
+                    "--adx-period",
+                    "10",
+                ]
+            )
+
+        assert error.value.code == 2
+        assert "--adx-period requiere --adx-min" in capsys.readouterr().err
+
     @pytest.mark.parametrize(
         "options",
         [

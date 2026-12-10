@@ -103,6 +103,22 @@ class TestTrailingAtrOption:
         assert exit_code == 0
         assert "== sma-cross ==" in capsys.readouterr().out
 
+    def test_exits_with_usage_error_when_atr_period_has_no_trailing_atr(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with pytest.raises(SystemExit) as error:
+            main(
+                [
+                    "--csv",
+                    str(tmp_path / "missing.csv"),
+                    "--atr-period",
+                    "10",
+                ]
+            )
+
+        assert error.value.code == 2
+        assert "--atr-period requiere --trailing-atr" in capsys.readouterr().err
+
     def test_exits_with_usage_error_when_it_is_combined_with_stop_loss(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

@@ -19,11 +19,17 @@ from megamind.infrastructure.csv_candle_source import CsvCandleSource
 
 # Un tramo demasiado corto, o un --split que deja un tramo vacío (ValueError)
 SEGMENT_ERRORS = (SegmentTooShort, ValueError)
+DEFAULT_ADX_PERIOD = 14
+DEFAULT_ATR_PERIOD = 14
 
 
 def main(argv: list[str]) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.adx_period is not None and args.adx_min is None:
+        parser.error("--adx-period requiere --adx-min")
+    if args.atr_period is not None and args.trailing_atr is None:
+        parser.error("--atr-period requiere --trailing-atr")
     if _is_reversed(args.start, args.end):
         parser.error("--from debe ser anterior a --to")
     try:
@@ -46,7 +52,9 @@ def main(argv: list[str]) -> int:
 def _labeled(name: str, args: argparse.Namespace) -> tuple[str, Strategy]:
     if args.adx_min is None:
         return name, STRATEGIES[name]()
-    filtered = RegimeFilteredStrategy(STRATEGIES[name](), args.adx_period, args.adx_min)
+    filtered = RegimeFilteredStrategy(
+        STRATEGIES[name](), _adx_period(args), args.adx_min
+    )
     return f"{name} + adx>={args.adx_min:g}", filtered
 
 
@@ -125,7 +133,19 @@ def _is_reversed(start: datetime | None, end: datetime | None) -> bool:
 def _trailing_atr(args: argparse.Namespace) -> TrailingAtr | None:
     if args.trailing_atr is None:
         return None
-    return TrailingAtr(multiplier=args.trailing_atr, period=args.atr_period)
+    return TrailingAtr(multiplier=args.trailing_atr, period=_atr_period(args))
+
+
+def _adx_period(args: argparse.Namespace) -> int:
+    if args.adx_period is None:
+        return DEFAULT_ADX_PERIOD
+    return args.adx_period
+
+
+def _atr_period(args: argparse.Namespace) -> int:
+    if args.atr_period is None:
+        return DEFAULT_ATR_PERIOD
+    return args.atr_period
 
 
 def _train_fraction(text: str) -> float:
@@ -187,8 +207,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--atr-period",
         type=int,
-        default=14,
-        help="Periodo del ATR (con --trailing-atr)",
+        help="Periodo del ATR (con --trailing-atr; 14 por defecto)",
     )
     parser.add_argument(
         "--split",
@@ -203,8 +222,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--adx-period",
         type=_positive_int,
-        default=14,
-        help="Periodo del ADX para --adx-min",
+        help="Periodo del ADX para --adx-min (14 por defecto)",
     )
     parser.add_argument(
         "--from", dest="start", type=utc_day, help="Incluido, UTC (AAAA-MM-DD)"
