@@ -46,8 +46,9 @@ class Simulation:
         self._equity_curve = [config.initial_cash]
 
     def execute(self, operation: Operation, candle: Candle, atr: float | None) -> None:
-        """Ejecuta la orden en la apertura de `candle`. `atr` es el de la vela anterior
-        a la decisión, nunca el de `candle` ni los posteriores."""
+        """Ejecuta la orden en la apertura de `candle`, la vela siguiente a la de
+        decisión. `atr` es el ATR de la vela de decisión, la última que vio la
+        estrategia: nunca el de `candle` ni el de las posteriores."""
         self._raise_trailing_stop(atr)
         # Una posición abierta en velas anteriores se cierra si el mínimo toca el stop
         # y, en ese caso, la orden de la estrategia de esta vela se ignora
