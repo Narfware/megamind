@@ -4,6 +4,7 @@ from megamind.application.backtesting.backtest_config import BacktestConfig
 from megamind.application.backtesting.backtest_result import BacktestResult
 from megamind.application.backtesting.backtester import Backtester
 from megamind.application.backtesting.trade import ExitReason
+from megamind.application.backtesting.trailing_atr import TrailingAtr
 from megamind.domain.interfaces.strategy import Operation
 from megamind.domain.side import Side
 from tests.application.scripted_strategy import ScriptedStrategy
@@ -356,3 +357,114 @@ class TestLiquidation:
         assert trade.exit_reason is ExitReason.STOP_LOSS
         assert trade.exit_price == pytest.approx(105)
         assert result.final_equity == pytest.approx(950)
+
+
+def short_config(
+    stop_loss_rate: float | None = None,
+    trailing_atr: TrailingAtr | None = None,
+) -> BacktestConfig:
+    return BacktestConfig(
+        initial_cash=1000,
+        fee_rate=0,
+        stop_loss_rate=stop_loss_rate,
+        position_fraction=1.0,
+        trailing_atr=trailing_atr,
+        allow_short=True,
+        funding_rate=0.0,
+    )
+
+
+class TestShortFixedStop:
+    def test_a_short_stops_out_when_the_high_reaches_the_stop_above_the_entry(
+        self,
+    ) -> None:
+        # Entrada 100 con un 5 %: stop en 105. La vela 2 llega a 106
+        result = run_ohlc(
+            {1: Operation.SELL},
+            [FLAT, FLAT, (100, 106, 99, 101)],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.STOP_LOSS
+        assert trade.exit_price == pytest.approx(105)
+        # 10 unidades: pierde 10 * 5 = 50 sobre la garantía
+        assert trade.return_rate == pytest.approx(-0.05)
+        assert result.final_equity == pytest.approx(950)
+
+    def test_a_wick_above_the_stop_stops_out_even_when_the_candle_closes_below(
+        self,
+    ) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL},
+            [FLAT, FLAT, (100, 106, 97, 98)],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # La mecha llega a 106 y cierra en 98: el stop se evalúa con el máximo
+        assert result.trades[0].exit_reason is ExitReason.STOP_LOSS
+        assert result.trades[0].exit_price == pytest.approx(105)
+
+    def test_a_gap_above_the_stop_closes_at_the_open(self) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL},
+            [FLAT, FLAT, (108, 110, 107, 109)],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # Abre en 108, ya por encima del stop: se cierra a 108, con -80
+        assert result.trades[0].exit_price == pytest.approx(108)
+        assert result.final_equity == pytest.approx(920)
+
+    def test_a_high_that_stays_below_the_stop_keeps_the_short(self) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL},
+            [FLAT, FLAT, (100, 104, 99, 104)],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # El máximo (104) no llega a 105: sigue abierto hasta el final, a 104
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.END_OF_DATA
+        assert result.final_equity == pytest.approx(960)
+
+    def test_a_buy_on_the_stop_candle_is_ignored(self) -> None:
+        result = run_ohlc(
+            {1: Operation.SELL, 2: Operation.BUY},
+            [FLAT, FLAT, (100, 106, 99, 101)],
+            short_config(stop_loss_rate=0.05),
+        )
+
+        # El stop cierra en la vela 2 y su BUY se ignora: no abre un largo
+        assert [trade.side for trade in result.trades] == [Side.SHORT]
+        assert result.final_equity == pytest.approx(950)
+
+
+class TestShortTrailingStop:
+    def test_the_trailing_stop_follows_the_lowest_low_and_only_comes_closer(
+        self,
+    ) -> None:
+        # Periodo 1: el ATR de cada vela es su rango verdadero (con el cierre anterior).
+        # Vela 1: ATR 4. Vela 2: ATR 5. Vela 3: ATR 4.
+        # Entrada a la apertura de la vela 2 (100) con el ATR de la vela 1 (4):
+        # stop inicial 100 + 2 * 4 = 108. Mínimo de la vela 2: 97.
+        # Vela 3 (decide con ATR 5): 97 + 2 * 5 = 107, baja el stop. Mínimo: 96.
+        # Vela 4 (decide con ATR 4): 96 + 2 * 4 = 104, baja otra vez. Su máximo (105)
+        # toca 104: sale a 104, no al máximo ni al mínimo de la vela
+        prices = [
+            (100, 101, 99, 100),
+            (100, 103, 99, 102),
+            (100, 101, 97, 98),
+            (98, 100, 96, 99),
+            (96, 105, 95, 100),
+        ]
+        config = short_config(trailing_atr=TrailingAtr(multiplier=2, period=1))
+
+        result = run_ohlc({2: Operation.SELL}, prices, config)
+
+        [trade] = result.trades
+        assert trade.side is Side.SHORT
+        assert trade.exit_reason is ExitReason.TRAILING_STOP
+        assert trade.exit_price == pytest.approx(104)
+        assert trade.return_rate == pytest.approx(-0.04)
+        assert result.final_equity == pytest.approx(960)
