@@ -9,6 +9,7 @@ from megamind.application.backtesting.backtester import Backtester
 from megamind.application.backtesting.out_of_sample_backtest import OutOfSampleBacktest
 from megamind.application.backtesting.out_of_sample_result import OutOfSampleResult
 from megamind.application.backtesting.trailing_atr import TrailingAtr
+from megamind.application.backtesting.yearly_returns import YearlyReturn, yearly_returns
 from megamind.apps.arguments import utc_day
 from megamind.apps.strategies import STRATEGIES
 from megamind.domain.candle import Candles
@@ -32,6 +33,8 @@ def main(argv: list[str]) -> int:
         parser.error("--atr-period requiere --trailing-atr")
     if _is_reversed(args.start, args.end):
         parser.error("--from debe ser anterior a --to")
+    if args.by_year and args.split is not None:
+        parser.error("--by-year no se combina con --split")
     try:
         config = BacktestConfig(
             initial_cash=args.cash,
@@ -45,7 +48,7 @@ def main(argv: list[str]) -> int:
     chosen = [_labeled(name, args) for name in args.strategy]
     candles = CsvCandleSource(args.csv).load().between(args.start, args.end)
     if args.split is None:
-        return _print_backtests(chosen, candles, config)
+        return _print_backtests(chosen, candles, config, args.by_year)
     return _print_out_of_sample(chosen, candles, config, args.split)
 
 
@@ -59,12 +62,37 @@ def _labeled(name: str, args: argparse.Namespace) -> tuple[str, Strategy]:
 
 
 def _print_backtests(
-    chosen: list[tuple[str, Strategy]], candles: Candles, config: BacktestConfig
+    chosen: list[tuple[str, Strategy]],
+    candles: Candles,
+    config: BacktestConfig,
+    by_year: bool,
 ) -> int:
     for name, strategy in chosen:
         result = Backtester(strategy, config).run(candles)
         print(report(name, result))
+        if by_year:
+            print("\n".join(_yearly_lines(yearly_returns(candles, result))))
     return 0
+
+
+def _yearly_lines(rows: tuple[YearlyReturn, ...]) -> list[str]:
+    lines = [
+        "",
+        "Por año (UTC, una sola ejecución)",
+        f"{'Año':<16}{'Estrategia':>12}{'Comprar y mantener':>20}",
+    ]
+    for row in rows:
+        lines.append(
+            f"{_year_label(row):<16}{row.strategy_return:>+12.2%}"
+            f"{row.buy_and_hold_return:>+20.2%}"
+        )
+    return lines
+
+
+def _year_label(row: YearlyReturn) -> str:
+    if row.partial:
+        return f"{row.year} (parcial)"
+    return str(row.year)
 
 
 def _print_out_of_sample(
@@ -209,6 +237,11 @@ def _parser() -> argparse.ArgumentParser:
         "--atr-period",
         type=int,
         help="Periodo del ATR (con --trailing-atr; 14 por defecto)",
+    )
+    parser.add_argument(
+        "--by-year",
+        action="store_true",
+        help="Añade una tabla con la rentabilidad de cada año natural (no con --split)",
     )
     parser.add_argument(
         "--split",
