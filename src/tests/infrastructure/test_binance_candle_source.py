@@ -97,6 +97,20 @@ class TestBinanceCandleSource:
         with pytest.raises(NoCandlesFound, match="FOOBAR"):
             source.load()
 
+    def test_loads_daily_candles_and_reports_a_missing_day(
+        self, binance: FakeBinance
+    ) -> None:
+        day = timedelta(days=1)
+        binance.klines = [kline(START + day * i) for i in range(5) if i != 2]
+        source = BinanceCandleSource(
+            binance.base_url, "BTCUSDT", "1d", START, START + day * 5
+        )
+
+        with pytest.raises(
+            CandleGaps, match=r"2024-01-02T00:00:00 -> 2024-01-04T00:00:00"
+        ):
+            source.load()
+
     def test_raises_candle_gaps_listing_the_missing_hours(
         self, binance: FakeBinance
     ) -> None:

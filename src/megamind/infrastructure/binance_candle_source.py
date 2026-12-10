@@ -9,7 +9,11 @@ from megamind.domain.errors import CandleGaps, ExchangeUnavailable, NoCandlesFou
 from megamind.domain.interfaces.candle_source import CandleSource
 
 # Duración de cada vela por intervalo de Binance que usa el proyecto
-INTERVAL_STEPS = {"1h": timedelta(hours=1), "4h": timedelta(hours=4)}
+INTERVAL_STEPS = {
+    "1h": timedelta(hours=1),
+    "4h": timedelta(hours=4),
+    "1d": timedelta(days=1),
+}
 PAGE_LIMIT = 1000
 TIMEOUT_SECONDS = 30
 UNKNOWN_SYMBOL_CODE = -1121
