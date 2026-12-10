@@ -10,6 +10,7 @@ class ExitReason(StrEnum):
     STOP_LOSS = "stop_loss"
     TRAILING_STOP = "trailing_stop"
     END_OF_DATA = "end_of_data"
+    LIQUIDATION = "liquidation"
 
 
 @dataclass(frozen=True)

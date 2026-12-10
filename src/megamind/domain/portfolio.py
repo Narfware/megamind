@@ -71,6 +71,10 @@ class Portfolio:
         """Cobra la financiación de la vela que abre a ese precio, si hay corto."""
         self._position.pay_funding(price)
 
+    def liquidation_price(self) -> float:
+        """Precio al que se liquida la posición abierta, o -inf si no se liquida."""
+        return self._position.liquidation_price()
+
     def equity(self, price: float) -> float:
         """Valor total a ese precio, sin comisión de salida."""
         return self._cash + self._position.equity(price)

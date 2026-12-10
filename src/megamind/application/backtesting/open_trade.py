@@ -28,8 +28,8 @@ class OpenTrade:
     def observe(self, candle: Candle) -> None:
         self._stop.observe(candle)
 
-    def exit_for(self, candle: Candle) -> Exit | None:
-        return self._stop.exit_for(candle)
+    def exit_for(self, candle: Candle, liquidation_price: float) -> Exit | None:
+        return self._stop.exit_for(candle, liquidation_price)
 
     def close(
         self, time: datetime, price: float, reason: ExitReason, proceeds: float

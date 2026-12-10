@@ -36,12 +36,17 @@ class Stop(ABC):
     def observe(self, candle: Candle) -> None:
         """Registra una vela ya ejecutada, nunca la que se evalúa."""
 
-    def exit_for(self, candle: Candle) -> Exit | None:
-        """Salida si el extremo adverso de la vela toca el stop: a la apertura si
-        hubo hueco."""
-        if not self._rules.is_hit(candle, self.level):
+    def exit_for(self, candle: Candle, liquidation_price: float) -> Exit | None:
+        """Salida si la vela toca el stop o la liquidación, lo que llegue antes."""
+        if self._rules.is_tighter(liquidation_price, self.level):
+            return self._exit_at(candle, liquidation_price, ExitReason.LIQUIDATION)
+        return self._exit_at(candle, self.level, self.reason)
+
+    def _exit_at(self, candle: Candle, level: float, reason: ExitReason) -> Exit | None:
+        """Sale al nivel si el extremo adverso lo toca; a la apertura si hubo hueco."""
+        if not self._rules.is_hit(candle, level):
             return None
-        return Exit(self._rules.exit_price(candle, self.level), self.reason)
+        return Exit(self._rules.exit_price(candle, level), reason)
 
 
 class FixedStop(Stop):

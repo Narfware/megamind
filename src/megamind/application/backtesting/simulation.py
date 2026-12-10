@@ -99,7 +99,7 @@ class Simulation:
         """Cierra la posición si la vela toca el stop. Devuelve si la cerró."""
         if self._trade is None:
             return False
-        exit_ = self._trade.exit_for(candle)
+        exit_ = self._trade.exit_for(candle, self._portfolio.liquidation_price())
         if exit_ is None:
             return False
         self._close(candle.timestamp, exit_.price, exit_.reason)

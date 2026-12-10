@@ -245,3 +245,114 @@ class TestFunding:
         result = run({1: Operation.BUY}, [(100, 100)] * 4, config)
 
         assert result.final_equity == pytest.approx(1000)
+
+
+FLAT = (100, 100, 100, 100)
+
+
+def run_ohlc(
+    orders: dict[int, Operation],
+    candles: list[tuple[float, float, float, float]],
+    config: BacktestConfig = SHORTS,
+) -> BacktestResult:
+    """Como `run`, con velas de apertura, máximo, mínimo y cierre explícitos."""
+    return Backtester(ScriptedStrategy(orders), config).run(
+        CandlesMother.from_open_high_low_close(candles)
+    )
+
+
+class TestLiquidation:
+    def test_a_short_is_liquidated_when_the_high_reaches_twice_the_entry(self) -> None:
+        # Entra a 100 con 1000 de garantía (10 unidades). Liquidación en 100 + 1000/10
+        # = 200. La vela 2 llega a 205: se cierra a 200 y se pierde toda la garantía
+        result = run_ohlc({1: Operation.SELL}, [FLAT, FLAT, (100, 205, 99, 102)])
+
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.LIQUIDATION
+        assert trade.exit_price == pytest.approx(200)
+        assert trade.return_rate == pytest.approx(-1)
+        assert result.final_equity == 0
+        assert result.equity_curve == pytest.approx((1000, 1000, 0))
+
+    def test_a_gap_above_the_liquidation_price_closes_at_the_open(self) -> None:
+        result = run_ohlc({1: Operation.SELL}, [FLAT, FLAT, (210, 215, 205, 212)])
+
+        # Abre en 210, ya por encima de 200: se cierra a 210. La pérdida de 1100 no
+        # puede pasar de la garantía: el capital queda en 0, no en -100
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.LIQUIDATION
+        assert trade.exit_price == pytest.approx(210)
+        assert result.final_equity == 0
+
+    def test_a_liquidation_keeps_the_cash_that_was_not_reserved(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=0.5,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.0,
+        )
+
+        result = run_ohlc(
+            {1: Operation.SELL}, [FLAT, FLAT, (100, 205, 99, 102)], config
+        )
+
+        # Garantía 500 (5 unidades): liquidación en 200. Se pierde la garantía y los
+        # 500 que no se reservaron siguen en caja
+        assert result.trades[0].exit_reason is ExitReason.LIQUIDATION
+        assert result.final_equity == pytest.approx(500)
+
+    def test_a_rise_that_stops_below_the_liquidation_price_keeps_the_short(
+        self,
+    ) -> None:
+        result = run_ohlc({1: Operation.SELL}, [FLAT, FLAT, (100, 199, 99, 199)])
+
+        # Máximo 199 < 200: no liquida. Al final cierra a 199: 1000 - 10 * 99 = 10
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.END_OF_DATA
+        assert result.final_equity == pytest.approx(10)
+
+    def test_funding_moves_the_liquidation_price_down(self) -> None:
+        # Con 0,01 de financiación, la vela 2 cobra 10 (0,01 * 10 * 100) de la garantía:
+        # la garantía restante es 990 y la liquidación baja a 100 + 990/10 = 199.
+        # El máximo de la vela 2 (199) la alcanza
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.01,
+        )
+
+        result = run_ohlc(
+            {1: Operation.SELL}, [FLAT, FLAT, (100, 199, 99, 199)], config
+        )
+
+        assert result.trades[0].exit_reason is ExitReason.LIQUIDATION
+        assert result.trades[0].exit_price == pytest.approx(199)
+        assert result.final_equity == 0
+
+    def test_a_fixed_stop_below_the_liquidation_price_closes_first(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=0.05,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.0,
+        )
+
+        result = run_ohlc(
+            {1: Operation.SELL}, [FLAT, FLAT, (100, 210, 99, 102)], config
+        )
+
+        # El stop (105) salta antes que la liquidación (200): sale a 105 con -50
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.STOP_LOSS
+        assert trade.exit_price == pytest.approx(105)
+        assert result.final_equity == pytest.approx(950)
