@@ -56,7 +56,7 @@ Puerto `Broker` en `domain/interfaces/` (`buy`, `sell`, `balance`), adaptador po
 | Qué | Cuándo | Cómo |
 | --- | --- | --- |
 | Puerto `Broker` y `PaperBroker` | Al operar en simulado | Ver arriba |
-| Take profit y stop dinámico (trailing) | Cuando una estrategia lo necesite en backtesting | Reglas en `domain/` junto al stop loss, no dentro de cada estrategia |
+| Take profit | Cuando una estrategia lo necesite en backtesting | Reglas en `domain/` junto al stop loss, no dentro de cada estrategia |
 | Short y apalancamiento | Si una estrategia lo pide | Ampliar `Portfolio` con su test |
 | Optimización de parámetros | Con 3+ estrategias comparables | Caso de uso en `application/` |
 
