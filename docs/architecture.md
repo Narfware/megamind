@@ -12,7 +12,8 @@ src/
 │   │   ├── errors.py           # Errores de dominio (InsufficientCandles...)
 │   │   ├── portfolio.py        # Caja y posición, con comisiones
 │   │   ├── interfaces/         # Puertos: Strategy, IchimokuCalculator, CandleSource, CandleWriter
-│   │   └── strategies/         # Una estrategia por fichero
+│   │   ├── indicators/         # Cálculos puros en Python (ADX), sin pandas ni numpy
+│   │   └── strategies/         # Una estrategia por fichero; RegimeFilteredStrategy envuelve a otra
 │   ├── application/            # Casos de uso que orquestan el dominio
 │   │   ├── download_candles.py # DownloadCandles: carga un rango de una fuente y lo guarda
 │   │   └── backtesting/        # Backtester, OutOfSampleBacktest, BacktestConfig, BacktestResult, Trade
