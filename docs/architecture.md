@@ -57,7 +57,7 @@ Puerto `Broker` en `domain/interfaces/` (`buy`, `sell`, `balance`), adaptador po
 | --- | --- | --- |
 | Puerto `Broker` y `PaperBroker` | Al operar en simulado | Ver arriba |
 | Take profit | Cuando una estrategia lo necesite en backtesting | Reglas en `domain/` junto al stop loss, no dentro de cada estrategia |
-| Short y apalancamiento | Si una estrategia lo pide | Ampliar `Portfolio` con su test |
+| Apalancamiento y short en broker real | Al operar en real, o si una estrategia pide más de 1x | Corto a 1x ya está en el backtest (`--short`); apalancamiento y margen de mantenimiento se añaden en `Position` con su test |
 | Optimización de parámetros | Con 3+ estrategias comparables | Caso de uso en `application/` |
 
 ## Decisiones descartadas
