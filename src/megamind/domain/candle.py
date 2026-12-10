@@ -44,6 +44,24 @@ class Candles:
         """Las velas hasta la de la posición `index`, incluida. Nunca el futuro."""
         return Candles(self._items[: index + 1])
 
+    def between(self, start: datetime | None, end: datetime | None) -> "Candles":
+        """Las velas desde `start` incluida hasta `end` excluida. None: sin límite."""
+        return Candles(
+            candle for candle in self._items if _in_range(candle.timestamp, start, end)
+        )
+
+    def split(self, train_fraction: float) -> tuple["Candles", "Candles"]:
+        """Parte en tramo de entrenamiento (las primeras) y de prueba (el resto)."""
+        if not 0 < train_fraction < 1:
+            raise ValueError(f"train_fraction {train_fraction} debe estar en (0, 1)")
+        cut = int(len(self) * train_fraction)
+        if not 0 < cut < len(self):
+            raise ValueError(
+                f"Con {len(self)} velas y train_fraction {train_fraction} "
+                "un tramo quedaría vacío"
+            )
+        return Candles(self._items[:cut]), Candles(self._items[cut:])
+
     def require(self, minimum: int) -> None:
         if len(self) < minimum:
             raise InsufficientCandles(required=minimum, received=len(self))
@@ -66,3 +84,7 @@ class Candles:
                 raise UnorderedCandles(
                     f"{current.timestamp} no va después de {previous.timestamp}"
                 )
+
+
+def _in_range(moment: datetime, start: datetime | None, end: datetime | None) -> bool:
+    return (start is None or moment >= start) and (end is None or moment < end)

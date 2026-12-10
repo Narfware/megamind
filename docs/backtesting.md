@@ -21,10 +21,21 @@ Un backtest solo vale si sus supuestos son honestos. Estos son los de `Backteste
 
 Un buen resultado en un solo periodo no demuestra nada: antes de operar con dinero hay que validar en periodos y mercados distintos a los usados para ajustar la estrategia.
 
+## Validación fuera de muestra
+
+Con `--split 0.7` las velas se parten en orden cronológico: el 70 % inicial es el tramo de **entrenamiento** y el resto el de **prueba**. El informe muestra el resultado de cada tramo por separado, para detectar estrategias que solo funcionan en el pasado con el que se ajustaron.
+
+- Cada tramo usa solo sus velas, y se calienta por su cuenta: la prueba no usa velas del entrenamiento para sus primeras decisiones. Cada tramo tiene su propia comparación con comprar y mantener.
+- Si un tramo tiene menos velas de las que necesita la estrategia, el backtest termina con error y dice cuál es el tramo.
+- `--from` y `--to` acotan las velas antes de partirlas (incluye `--from`, excluye `--to`).
+
+**Regla de oro:** no mires el tramo de prueba hasta haber decidido la estrategia y sus parámetros con el de entrenamiento. Cada vez que miras el resultado de la prueba y cambias algo, deja de ser fuera de muestra: a partir de ese momento también la has usado para ajustar.
+
 ## Lanzarlo
 
 ```bash
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --stop-loss 0.05 --position-size 0.5
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross --split 0.7
 ```

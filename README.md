@@ -28,6 +28,7 @@ Necesitas velas históricas en CSV (`timestamp,open,high,low,close,volume`, ISO 
 ```bash
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --cash 10000 --fee 0.001
+uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --split 0.7
 ```
 
 Sin `--strategy` se comparan todas sobre los mismos datos. La salida incluye la rentabilidad, la de comprar y mantener, la máxima caída, el número de operaciones y los aciertos. Los supuestos del simulador (ejecución a la apertura siguiente, comisiones, solo largos) están en [docs/backtesting.md](docs/backtesting.md): léelos antes de fiarte de un resultado.
