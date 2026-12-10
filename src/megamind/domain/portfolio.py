@@ -10,10 +10,17 @@ class Portfolio:
     cierra la posición abierta. El resto de la caja queda en efectivo.
     """
 
-    def __init__(self, cash: float, fee_rate: float, position_fraction: float) -> None:
+    def __init__(
+        self,
+        cash: float,
+        fee_rate: float,
+        position_fraction: float,
+        funding_rate: float,
+    ) -> None:
         self._cash = cash
         self._fee_rate = fee_rate
         self._position_fraction = position_fraction
+        self._funding_rate = funding_rate
         self._position: Position = NoPosition()
 
     def side(self) -> Side | None:
@@ -48,6 +55,7 @@ class Portfolio:
             units=margin * (1 - self._fee_rate) / price,
             entry_price=price,
             fee_rate=self._fee_rate,
+            funding_rate=self._funding_rate,
         )
         self._cash -= margin
         return margin
@@ -58,6 +66,10 @@ class Portfolio:
         self._cash += proceeds
         self._position = NoPosition()
         return proceeds
+
+    def charge_funding(self, price: float) -> None:
+        """Cobra la financiación de la vela que abre a ese precio, si hay corto."""
+        self._position.pay_funding(price)
 
     def equity(self, price: float) -> float:
         """Valor total a ese precio, sin comisión de salida."""

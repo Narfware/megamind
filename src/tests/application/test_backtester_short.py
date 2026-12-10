@@ -184,3 +184,64 @@ class TestShortPositionFraction:
         # Garantía 500 (5 unidades a 100); a 90 gana 50. Los 500 de caja no se tocan
         assert result.final_equity == pytest.approx(1050)
         assert result.trades[0].return_rate == pytest.approx(0.1)
+
+
+class TestFunding:
+    def test_a_short_pays_funding_at_the_open_of_each_candle_it_starts_open(
+        self,
+    ) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.01,
+        )
+
+        result = run({1: Operation.SELL}, [(100, 100)] * 4, config)
+
+        # Abre en la vela 1 (10 unidades a 100). Las velas 2 y 3 empiezan con el corto
+        # abierto: cada una paga 0,01 * 10 * 100 = 10. Al cerrar, 1000 - 20 = 980
+        [trade] = result.trades
+        assert trade.return_rate == pytest.approx(-0.02)
+        assert result.final_equity == pytest.approx(980)
+        assert result.equity_curve == pytest.approx((1000, 1000, 990, 980))
+
+    def test_funding_comes_out_of_the_short_result_when_the_price_moves(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.01,
+        )
+
+        result = run(
+            {1: Operation.SELL},
+            [(100, 100), (100, 100), (100, 90), (90, 90)],
+            config,
+        )
+
+        # Vela 2 (abre 100): paga 10. Vela 3 (abre 90): paga 0,01 * 10 * 90 = 9.
+        # Ganancia 10 * (100 - 90) = 100. Caja: 1000 - 19 + 100 = 1081
+        assert result.final_equity == pytest.approx(1081)
+        assert result.trades[0].return_rate == pytest.approx(0.081)
+
+    def test_a_long_pays_no_funding(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.01,
+        )
+
+        result = run({1: Operation.BUY}, [(100, 100)] * 4, config)
+
+        assert result.final_equity == pytest.approx(1000)

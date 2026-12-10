@@ -30,7 +30,10 @@ class Simulation:
     def __init__(self, config: BacktestConfig) -> None:
         self._config = config
         self._portfolio = Portfolio(
-            config.initial_cash, config.fee_rate, config.position_fraction
+            config.initial_cash,
+            config.fee_rate,
+            config.position_fraction,
+            config.funding_rate,
         )
         self._trade: OpenTrade | None = None
         self._reentry_blocked = False
@@ -41,6 +44,8 @@ class Simulation:
         """Ejecuta la orden en la apertura de `candle`, la vela siguiente a la de
         decisión. `atr` es el ATR de la vela de decisión, la última que vio la
         estrategia: nunca el de `candle` ni el de las posteriores."""
+        # Un corto que venía abierto paga la financiación al abrir esta vela
+        self._portfolio.charge_funding(candle.open)
         if self._trade is not None:
             self._trade.update_stop(atr)
         # Una posición abierta en velas anteriores se cierra si el mínimo toca el stop

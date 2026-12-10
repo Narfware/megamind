@@ -18,6 +18,10 @@ class Position(ABC):
     def settle(self, price: float) -> float:
         """Caja que se recupera al cerrar a ese precio, neta de comisión de salida."""
 
+    @abstractmethod
+    def pay_funding(self, price: float) -> None:
+        """Cobra la financiación de una vela abierta a ese precio de apertura."""
+
 
 class NoPosition(Position):
     """Sin posición: la caja libre es todo el capital."""
@@ -30,6 +34,9 @@ class NoPosition(Position):
 
     def settle(self, price: float) -> float:
         return 0.0
+
+    def pay_funding(self, price: float) -> None:
+        """Sin posición no hay financiación que cobrar."""
 
 
 class LongPosition(Position):
@@ -48,27 +55,38 @@ class LongPosition(Position):
     def settle(self, price: float) -> float:
         return self._units * price * (1 - self._fee_rate)
 
+    def pay_funding(self, price: float) -> None:
+        """Un largo no paga financiación."""
+
 
 class ShortPosition(Position):
     """Corto a 1x: se vendieron unidades a la entrada y se recompran al cerrar.
 
     La garantía neta, lo que valían las unidades a la entrada, es la inversión menos
-    la comisión de entrada. Gana `unidades * (entrada - precio)`. Ver
-    docs/backtesting.md.
+    la comisión de entrada. Gana `unidades * (entrada - precio)`. La financiación sale
+    de esa garantía, no de la caja libre: con 1x y toda la caja invertida, la caja
+    libre es 0 y no podría pagarla. Ver docs/backtesting.md.
     """
 
-    def __init__(self, units: float, entry_price: float, fee_rate: float) -> None:
+    def __init__(
+        self, units: float, entry_price: float, fee_rate: float, funding_rate: float
+    ) -> None:
         self._units = units
         self._entry_price = entry_price
         self._fee_rate = fee_rate
+        self._funding_rate = funding_rate
+        self._funding_paid = 0.0
 
     def side(self) -> Side | None:
         return Side.SHORT
 
     def equity(self, price: float) -> float:
-        margin = self._units * self._entry_price
+        margin = self._units * self._entry_price - self._funding_paid
         return margin + self._units * (self._entry_price - price)
 
     def settle(self, price: float) -> float:
         exit_fee = self._units * price * self._fee_rate
         return max(0.0, self.equity(price) - exit_fee)
+
+    def pay_funding(self, price: float) -> None:
+        self._funding_paid += self._funding_rate * self._units * price
