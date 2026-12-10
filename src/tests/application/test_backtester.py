@@ -13,10 +13,18 @@ from tests.domain.candles_mother import START, STEP, CandlesMother
 # Apertura y cierre de cada vela. Las órdenes se ejecutan a la apertura.
 PRICES = [(100, 100), (100, 105), (110, 115), (120, 118), (90, 95), (80, 70)]
 NO_FEES = BacktestConfig(
-    initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=1.0
+    initial_cash=1000,
+    fee_rate=0,
+    stop_loss_rate=None,
+    position_fraction=1.0,
+    trailing_atr=None,
 )
 WITH_STOP = BacktestConfig(
-    initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=1.0
+    initial_cash=1000,
+    fee_rate=0,
+    stop_loss_rate=0.05,
+    position_fraction=1.0,
+    trailing_atr=None,
 )
 # Compra a 100 y el stop queda en 95 (5 %)
 STOP_PRICES = [(100, 100), (100, 102), (101, 94), (94, 96)]
@@ -71,7 +79,11 @@ class TestBacktester:
 
     def test_applies_the_fee_on_every_buy_and_sell(self) -> None:
         config = BacktestConfig(
-            initial_cash=1000, fee_rate=0.01, stop_loss_rate=None, position_fraction=1.0
+            initial_cash=1000,
+            fee_rate=0.01,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
         )
 
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
@@ -140,7 +152,11 @@ class TestBacktester:
 
     def test_buys_only_the_position_fraction_of_the_cash(self) -> None:
         config = BacktestConfig(
-            initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=0.5
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=0.5,
+            trailing_atr=None,
         )
 
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
@@ -171,6 +187,7 @@ class TestBacktester:
                 fee_rate=0,
                 stop_loss_rate=stop_loss_rate,
                 position_fraction=1,
+                trailing_atr=None,
             )
 
     @pytest.mark.parametrize("position_fraction", [0, 1.1, -0.5])
@@ -183,6 +200,7 @@ class TestBacktester:
                 fee_rate=0,
                 stop_loss_rate=None,
                 position_fraction=position_fraction,
+                trailing_atr=None,
             )
 
     def test_closes_at_the_stop_price_when_the_low_touches_it(self) -> None:
@@ -389,7 +407,11 @@ class TestBacktester:
 
     def test_applies_the_fee_to_the_stop_exit(self) -> None:
         config = BacktestConfig(
-            initial_cash=1000, fee_rate=0.01, stop_loss_rate=0.05, position_fraction=1.0
+            initial_cash=1000,
+            fee_rate=0.01,
+            stop_loss_rate=0.05,
+            position_fraction=1.0,
+            trailing_atr=None,
         )
 
         result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
@@ -410,7 +432,11 @@ class TestBacktester:
 
     def test_stop_applies_to_the_position_fraction_only(self) -> None:
         config = BacktestConfig(
-            initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=0.5
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=0.05,
+            position_fraction=0.5,
+            trailing_atr=None,
         )
 
         result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
@@ -432,7 +458,11 @@ class TestBacktester:
         self,
     ) -> None:
         config = BacktestConfig(
-            initial_cash=1000, fee_rate=0, stop_loss_rate=0.05, position_fraction=0.5
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=0.05,
+            position_fraction=0.5,
+            trailing_atr=None,
         )
 
         result = self._run({}, config, STOP_PRICES)

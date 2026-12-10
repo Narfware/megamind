@@ -31,6 +31,7 @@ def main(argv: list[str]) -> int:
             fee_rate=args.fee,
             stop_loss_rate=args.stop_loss,
             position_fraction=args.position_size,
+            trailing_atr=None,
         )
     except ValueError as error:
         parser.error(str(error))
