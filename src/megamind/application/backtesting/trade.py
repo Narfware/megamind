@@ -6,6 +6,7 @@ from enum import StrEnum
 class ExitReason(StrEnum):
     SIGNAL = "signal"
     STOP_LOSS = "stop_loss"
+    TRAILING_STOP = "trailing_stop"
     END_OF_DATA = "end_of_data"
 
 

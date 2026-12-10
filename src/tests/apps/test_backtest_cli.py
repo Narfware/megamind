@@ -4,6 +4,7 @@ import pytest
 
 from megamind.apps.backtest import main
 from megamind.apps.strategies import STRATEGIES
+from tests.apps.write_candles_csv import write_candles_csv
 from tests.domain.candles_mother import CandlesMother
 
 
@@ -76,3 +77,73 @@ def test_exits_with_usage_error_when_an_option_is_out_of_range(
 
     assert error.value.code == 2
     assert "Traceback" not in capsys.readouterr().err
+
+
+class TestTrailingAtrOption:
+    def test_accepts_the_trailing_atr_and_atr_period_options(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = write_candles_csv(
+            tmp_path / "candles.csv", CandlesMother.rising(count=120)
+        )
+
+        exit_code = main(
+            [
+                "--csv",
+                str(path),
+                "--strategy",
+                "sma-cross",
+                "--trailing-atr",
+                "3",
+                "--atr-period",
+                "10",
+            ]
+        )
+
+        assert exit_code == 0
+        assert "== sma-cross ==" in capsys.readouterr().out
+
+    def test_exits_with_usage_error_when_it_is_combined_with_stop_loss(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = write_candles_csv(
+            tmp_path / "candles.csv", CandlesMother.rising(count=120)
+        )
+
+        with pytest.raises(SystemExit) as error:
+            main(
+                [
+                    "--csv",
+                    str(path),
+                    "--strategy",
+                    "sma-cross",
+                    "--trailing-atr",
+                    "3",
+                    "--stop-loss",
+                    "0.05",
+                ]
+            )
+
+        assert error.value.code == 2
+        assert "excluyentes" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            ["--trailing-atr", "0"],
+            ["--trailing-atr", "-1"],
+            ["--trailing-atr", "3", "--atr-period", "0"],
+        ],
+    )
+    def test_exits_with_usage_error_when_a_trailing_atr_value_is_not_positive(
+        self, tmp_path: Path, options: list[str], capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = write_candles_csv(
+            tmp_path / "candles.csv", CandlesMother.rising(count=120)
+        )
+
+        with pytest.raises(SystemExit) as error:
+            main(["--csv", str(path), *options])
+
+        assert error.value.code == 2
+        assert "Traceback" not in capsys.readouterr().err

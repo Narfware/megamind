@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from megamind.application.backtesting.trailing_atr import TrailingAtr
+
 
 @dataclass(frozen=True)
 class BacktestConfig:
@@ -7,6 +9,7 @@ class BacktestConfig:
     fee_rate: float
     stop_loss_rate: float | None  # None: sin stop loss
     position_fraction: float  # Parte de la caja que se invierte en cada compra
+    trailing_atr: TrailingAtr | None  # None: sin stop dinámico
 
     def __post_init__(self) -> None:
         if self.stop_loss_rate is not None and not 0 < self.stop_loss_rate < 1:
@@ -17,3 +20,5 @@ class BacktestConfig:
             raise ValueError(
                 f"position_fraction {self.position_fraction} debe estar en (0, 1]"
             )
+        if self.stop_loss_rate is not None and self.trailing_atr is not None:
+            raise ValueError("stop_loss_rate y trailing_atr son excluyentes")

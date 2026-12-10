@@ -28,7 +28,11 @@ PRICES = [
     (100, 90),
 ]
 NO_FEES = BacktestConfig(
-    initial_cash=1000, fee_rate=0, stop_loss_rate=None, position_fraction=1.0
+    initial_cash=1000,
+    fee_rate=0,
+    stop_loss_rate=None,
+    position_fraction=1.0,
+    trailing_atr=None,
 )
 # Compra en la apertura de la vela 1 y vende en la apertura de la vela 3
 ORDERS = {1: Operation.BUY, 3: Operation.SELL}

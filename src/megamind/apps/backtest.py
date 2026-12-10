@@ -8,6 +8,7 @@ from megamind.application.backtesting.backtest_result import BacktestResult
 from megamind.application.backtesting.backtester import Backtester
 from megamind.application.backtesting.out_of_sample_backtest import OutOfSampleBacktest
 from megamind.application.backtesting.out_of_sample_result import OutOfSampleResult
+from megamind.application.backtesting.trailing_atr import TrailingAtr
 from megamind.apps.arguments import utc_day
 from megamind.apps.strategies import STRATEGIES
 from megamind.domain.candle import Candles
@@ -31,6 +32,7 @@ def main(argv: list[str]) -> int:
             fee_rate=args.fee,
             stop_loss_rate=args.stop_loss,
             position_fraction=args.position_size,
+            trailing_atr=_trailing_atr(args),
         )
     except ValueError as error:
         parser.error(str(error))
@@ -120,6 +122,12 @@ def _is_reversed(start: datetime | None, end: datetime | None) -> bool:
     return start >= end
 
 
+def _trailing_atr(args: argparse.Namespace) -> TrailingAtr | None:
+    if args.trailing_atr is None:
+        return None
+    return TrailingAtr(multiplier=args.trailing_atr, period=args.atr_period)
+
+
 def _train_fraction(text: str) -> float:
     try:
         fraction = float(text)
@@ -170,6 +178,17 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         default=1.0,
         help="Fracción de la caja que se invierte en cada compra (0.5 = la mitad)",
+    )
+    parser.add_argument(
+        "--trailing-atr",
+        type=float,
+        help="Stop que sigue al máximo a este múltiplo del ATR (3); no con --stop-loss",
+    )
+    parser.add_argument(
+        "--atr-period",
+        type=int,
+        default=14,
+        help="Periodo del ATR (con --trailing-atr)",
     )
     parser.add_argument(
         "--split",
