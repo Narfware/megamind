@@ -41,6 +41,16 @@ Un único test del camino feliz de `apps/backtest.py` con un CSV temporal.
 - Las fechas son fijas (`datetime(2024, 1, 1)`), nunca `datetime.now()`: los tests son deterministas.
 - Los datos obligatorios se pasan siempre; sin valores por defecto escondidos.
 
+## Comportamiento frente a regresión, y backtest con datos reales
+
+Hay tres tipos de prueba sobre estrategias y motor, y no sustituyen unos a otros:
+
+- **Comportamiento** (`test_strategy_scenarios.py`): afirma lo que una estrategia debe hacer en un escenario sintético (caída, subida, rango), con la regla escrita en un comentario. Si falla, la regla o el código están mal. Un resultado que sorprende se investiga antes de cambiar la expectativa.
+- **Regresión** (`test_backtest_regression.py`): no afirma que un resultado sea correcto. Fija el equity final y el número de operaciones de cada estrategia sobre `src/tests/data/regression_daily.csv` (300 velas sintéticas versionadas). Si un cambio del motor los mueve, el test falla y el cambio hay que justificarlo en la PR antes de actualizar los valores.
+- **Backtest con datos reales** (`datos/`, ignorado por git): se **mide**, no se afirma. Un número sobre histórico real no es verdad ni mentira para un test: cambia con el periodo y el mercado, y no hay un valor correcto que fijar. Se lanza con el CLI (ver [backtesting](backtesting.md)) y el resultado se discute en la PR, con validación fuera de muestra.
+
+Los datos sintéticos, también los del test de regresión, sirven para probar el código y nunca para concluir que una estrategia funciona.
+
 ## Forma de los tests
 
 - pytest, clases `Test<Cosa>` y métodos `test_<comportamiento>_when_<condición>`.
