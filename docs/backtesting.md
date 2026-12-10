@@ -70,7 +70,7 @@ Primer resultado documentado con el protocolo de evaluación de la épica #1 (pa
 | ETH 2017-09 → 2020-02 | +106,4 % | −34,6 % | 70,5 % | 94,0 % | 2018: −22 % frente a −82 %; **2019: −8,6 % frente a −1,7 %** | **No confirmada** |
 | ETH 2020-03 → 2026-11 | +942,8 % | +702,9 % | 74,6 % | 79,3 % | 2022: −47 % frente a −67 %; 2025: +67 % frente a −11 %; 2026: −9 % frente a −44 % | Confirmada |
 
-Los años parciales (2017, 2020 en los tramos antiguos y 2020, 2026 en los recientes) se informan en la tabla de `--by-year`. Los datos diarios anteriores a 2020 se descargaron sin huecos, así que no hizo falta `--allow-gaps`.
+Los años parciales son 2017 y 2020 en los tramos antiguos y 2020 y 2026 en los recientes. La tabla solo cita los años que cuentan para el criterio y algún ejemplo alcista; la rentabilidad de todos los años sale de ejecutar `--by-year` (ver «Lanzarlo») sobre cada CSV. Los datos diarios anteriores a 2020 se descargaron sin huecos, así que no hizo falta `--allow-gaps`.
 
 ### Qué se concluye
 
@@ -81,7 +81,7 @@ Los años parciales (2017, 2020 en los tramos antiguos y 2020, 2026 en los recie
 ### Qué no se puede concluir
 
 - **Los tramos no son independientes.** BTC y ETH están muy correlacionados, así que ni ETH 2020-2026 es una confirmación independiente de BTC 2020-2026 ni ETH 2017-2020 lo es de BTC 2017-2020. Lo único que no se vio al elegir la estrategia son los tramos de 2017-2020.
-- **Años parciales.** 2026 solo llega hasta noviembre y es el que cuenta como año bajista en dos de las tres filas confirmadas de 2020-2026 (BTC y ETH). El veredicto de esas filas se apoya en parte en un año sin cerrar.
+- **Años parciales.** 2026 solo llega hasta noviembre y es uno de los años bajistas de las dos filas de 2020-2026 (BTC y ETH). Sin él, ambas filas seguirían confirmadas por la caída máxima y por 2022 y 2025, pero el resultado de 2026 es provisional.
 - **Calentamiento.** Ichimoku necesita 78 velas antes de decidir, y comprar y mantener parte de la primera decisión y no de la primera vela. Las rentabilidades totales de la tabla son comparables entre sí, no con el primer cierre de cada archivo.
 - **Fechas de inicio y fin.** Los resultados de cada tramo dependen de dónde empieza y acaba (por ejemplo, el +10,8 % de comprar y mantener en BTC 2017-2020 depende de partir de 2017-09).
 - **Pocas operaciones.** Entre 9 y 26 por tramo; los resultados dependen de unas pocas operaciones grandes.
