@@ -37,6 +37,17 @@ Con `--split 0.7` las velas se parten en orden cronológico: el 70 % inicial es 
 
 **Regla de oro:** no mires el tramo de prueba hasta haber decidido la estrategia y sus parámetros con el de entrenamiento. Cada vez que miras el resultado de la prueba y cambias algo, deja de ser fuera de muestra: a partir de ese momento también la has usado para ajustar.
 
+## Rentabilidad por año
+
+Con `--by-year` cada estrategia añade una tabla con la rentabilidad de cada año natural (UTC), la de la estrategia y la de comprar y mantener, calculada sobre **una sola ejecución continua**: el calentamiento, la posición y el efectivo pasan de un año al siguiente sin reiniciarse.
+
+- La rentabilidad de un año es el equity al último punto del año dividido entre el equity al último punto del año anterior, menos 1. El primer año parte de la caja inicial. Por eso encadenar los años da la rentabilidad total del informe.
+- Comprar y mantener se calcula igual, con su propia curva (mismo `--position-size`, sin stops), así que encadenar sus años da la rentabilidad de comprar y mantener del informe.
+- El primer y el último año del periodo se marcan `(parcial)`: no son años naturales completos.
+- No se combina con `--split` (error de uso). Queda fuera de alcance.
+
+**Por qué no sirve ejecutar cada año con `--from/--to`.** Cada ejecución reinicia el calentamiento y arranca en efectivo. Una posición abierta a final de año se pierde, y la estrategia no ve las velas previas que necesita para decidir. Encadenar años así subestima a la estrategia: con Ichimoku diario, encadenar los años dio ×2,8 frente a ×9,5 de la ejecución completa.
+
 ## Filtro de régimen (ADX)
 
 Con `--adx-min 25` cada estrategia elegida se envuelve en un filtro que convierte sus `BUY` en `HOLD` cuando el ADX de la última vela está por debajo del umbral (sin tendencia clara). `--adx-period` fija el periodo del ADX (14 por defecto). El informe nombra la estrategia con el filtro (`ichimoku + adx>=25`).
@@ -54,4 +65,5 @@ uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cr
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --stop-loss 0.05 --position-size 0.5
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --trailing-atr 3
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross --split 0.7
+uv run python -m megamind.apps.backtest --csv datos/btc_1d.csv --strategy ichimoku --by-year
 ```
