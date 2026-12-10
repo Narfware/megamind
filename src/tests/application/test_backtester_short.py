@@ -468,3 +468,27 @@ class TestShortTrailingStop:
         assert trade.exit_price == pytest.approx(104)
         assert trade.return_rate == pytest.approx(-0.04)
         assert result.final_equity == pytest.approx(960)
+
+    def test_the_trailing_stop_of_a_short_never_moves_up_after_a_rebound(self) -> None:
+        # Mismo inicio que el caso anterior: stop 108 en la entrada, 107 y 104 después
+        # (con mínimos 97 y 96). Vela 4 (ATR 4, mínimo 95): stop 103.
+        # Vela 5: el ATR de la vela 4 es 4 y la vela 5 baja el mínimo a 90, pero su
+        # rango (10) hace subir el candidato a 110. No sube: sigue en 103
+        # Vela 6 llega a 104: sale a 103
+        prices = [
+            (100, 101, 99, 100),
+            (100, 103, 99, 102),
+            (100, 101, 97, 98),
+            (98, 100, 96, 99),
+            (96, 98, 95, 97),
+            (97, 100, 90, 92),
+            (92, 104, 91, 95),
+        ]
+        config = short_config(trailing_atr=TrailingAtr(multiplier=2, period=1))
+
+        result = run_ohlc({2: Operation.SELL}, prices, config)
+
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.TRAILING_STOP
+        assert trade.exit_price == pytest.approx(103)
+        assert result.final_equity == pytest.approx(970)
