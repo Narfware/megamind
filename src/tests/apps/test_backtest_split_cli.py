@@ -27,6 +27,23 @@ class TestBacktestSplit:
         assert "Entrenamiento (2024-01-01 → 2024-01-04, 84 velas)" in output
         assert "Prueba (2024-01-04 → 2024-01-05, 36 velas)" in output
 
+    def test_shows_the_buy_and_hold_max_drawdown_of_each_block_on_its_own(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = write_candles_csv(tmp_path / "candles.csv", CandlesMother.two_swings())
+
+        exit_code = main(
+            ["--csv", str(path), "--strategy", "rsi", "--fee", "0", "--split", "0.5"]
+        )
+
+        train, test = capsys.readouterr().out.split("Prueba (")
+        assert exit_code == 0
+        # Entrenamiento (velas 0 a 19): 10000 -> 12000 -> 8000. (12000 - 8000) / 12000
+        assert "Máxima caída (comprar y mantener): 33.33%" in train
+        # Prueba (velas 20 a 39): 100 unidades desde la vela 35. 11000 -> 7700 (cierre
+        # 77). (11000 - 7700) / 11000
+        assert "Máxima caída (comprar y mantener): 30.00%" in test
+
     @pytest.mark.parametrize(
         ("split", "message"),
         [

@@ -9,6 +9,7 @@ class BacktestResult:
     initial_cash: float
     final_equity: float
     buy_and_hold_equity: float
+    buy_and_hold_curve: tuple[float, ...]
     trades: tuple[Trade, ...]
     equity_curve: tuple[float, ...]
 
@@ -27,8 +28,12 @@ class BacktestResult:
         return sum(trade.is_winner() for trade in self.trades) / len(self.trades)
 
     def max_drawdown(self) -> float:
-        peaks = accumulate(self.equity_curve, max)
-        return max(
-            (peak - value) / peak
-            for peak, value in zip(peaks, self.equity_curve, strict=True)
-        )
+        return _max_drawdown(self.equity_curve)
+
+    def buy_and_hold_max_drawdown(self) -> float:
+        return _max_drawdown(self.buy_and_hold_curve)
+
+
+def _max_drawdown(curve: tuple[float, ...]) -> float:
+    peaks = accumulate(curve, max)
+    return max((peak - value) / peak for peak, value in zip(peaks, curve, strict=True))
