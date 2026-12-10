@@ -22,7 +22,7 @@ Un backtest solo vale si sus supuestos son honestos. Estos son los de `Backteste
 - **Comprar y mantener con las mismas reglas de tamaño.** El benchmark usa el mismo `--position-size` pero no aplica ningún stop: compara la estrategia contra quedarse dentro sin más.
 - **Posición abierta al final.** Se liquida al cierre de la última vela para que todas las operaciones estén cerradas y el equity final sea real.
 - **Calentamiento.** La primera decisión se toma cuando hay `strategy.min_candles` velas.
-- **Métricas.** Rentabilidad total, máxima caída (max drawdown), número de operaciones y porcentaje de aciertos. Compara siempre contra *comprar y mantener* (`buy_and_hold_return`).
+- **Métricas.** Rentabilidad total, máxima caída (max drawdown), número de operaciones y porcentaje de aciertos. Compara siempre contra *comprar y mantener* (`buy_and_hold_return`), también en máxima caída: `Máxima caída (comprar y mantener)` se calcula sobre la curva del benchmark, sin stops, igual que su rentabilidad.
 - **Datos.** CSV con columnas `timestamp,open,high,low,close,volume` en orden cronológico. Los datos sintéticos sirven para probar el código, **nunca** para sacar conclusiones sobre una estrategia.
 
 Un buen resultado en un solo periodo no demuestra nada: antes de operar con dinero hay que validar en periodos y mercados distintos a los usados para ajustar la estrategia.

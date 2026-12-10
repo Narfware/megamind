@@ -135,6 +135,44 @@ class TestBacktester:
         assert result.buy_and_hold_equity == 700
         assert result.buy_and_hold_return() == pytest.approx(-0.3)
 
+    def test_measures_the_buy_and_hold_max_drawdown_when_the_strategy_never_operates(
+        self,
+    ) -> None:
+        result = self._run({}, NO_FEES)
+
+        # Benchmark: compra 10 unidades a 100 (apertura de la vela 1) y mantiene.
+        # Cierres de las velas 1 a 5: 105, 115, 118, 95 y 70 (liquidación final).
+        # Curva: 1000, 1050, 1150, 1180, 950, 700. Pico 1180 y caída hasta 700
+        assert result.buy_and_hold_max_drawdown() == pytest.approx((1180 - 700) / 1180)
+        # La estrategia no opera: su curva es plana y su caída es 0
+        assert result.max_drawdown() == 0
+
+    def test_measures_the_buy_and_hold_max_drawdown_with_the_position_fraction(
+        self,
+    ) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=0.5,
+            trailing_atr=None,
+        )
+
+        result = self._run({}, config)
+
+        # Benchmark: invierte 500 a 100 (5 unidades); 500 quedan en caja.
+        # Curva: 1000, 1025, 1075, 1090, 975, 850. Pico 1090 y caída hasta 850
+        assert result.buy_and_hold_max_drawdown() == pytest.approx((1090 - 850) / 1090)
+
+    def test_buy_and_hold_max_drawdown_ignores_the_stop_loss(self) -> None:
+        result = self._run({1: Operation.BUY}, WITH_STOP, STOP_PRICES)
+
+        # Benchmark sin stop: 10 unidades a 100. Cierres 102, 94 y 96 (liquidación).
+        # Curva: 1000, 1020, 940, 960. Pico 1020 y caída hasta 940
+        assert result.buy_and_hold_max_drawdown() == pytest.approx((1020 - 940) / 1020)
+        # La estrategia sí sale por el stop en 95: su caída es (1020 - 950) / 1020
+        assert result.max_drawdown() == pytest.approx((1020 - 950) / 1020)
+
     def test_the_strategy_only_sees_candles_up_to_the_current_one(self) -> None:
         strategy = ScriptedStrategy({})
 

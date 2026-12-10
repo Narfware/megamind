@@ -42,6 +42,19 @@ class CandlesMother:
         )
 
     @staticmethod
+    def two_swings() -> Candles:
+        """40 velas: 15 planas, una subida y caída, 15 planas y otra subida y caída.
+
+        Con `rsi` (15 velas de calentamiento) y sin comisiones, el benchmark compra
+        a 100 en la vela 15 y mantiene hasta el final. Las caídas de cada tramo están
+        calculadas en test_backtest_cli y test_backtest_split_cli.
+        """
+        flat = [(100, 100)] * 15
+        first_swing = [(100, 120), (100, 90), (100, 110), (100, 80), (100, 105)]
+        second_swing = [(100, 110), (100, 88), (100, 99), (100, 77), (100, 95)]
+        return CandlesMother.from_open_close(flat + first_swing + flat + second_swing)
+
+    @staticmethod
     def from_open_close(prices: list[tuple[float, float]]) -> Candles:
         """Velas con la apertura y el cierre dados. Máximo y mínimo salen de ellos."""
         return Candles(

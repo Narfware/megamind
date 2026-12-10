@@ -32,6 +32,45 @@ def test_prints_a_report_for_each_chosen_strategy(
     assert "Rentabilidad:" in output
 
 
+def test_shows_the_buy_and_hold_max_drawdown_next_to_the_strategys(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write_candles_csv(tmp_path / "candles.csv", CandlesMother.two_swings())
+
+    exit_code = main(["--csv", str(path), "--strategy", "rsi", "--fee", "0"])
+
+    output = capsys.readouterr().out
+    # Benchmark: 100 unidades desde la vela 15. Equity 10000 -> 12000 (cierre 120)
+    # -> 7700 (cierre 77, vela 38) y 9500 al final. Caída: (12000 - 7700) / 12000
+    assert exit_code == 0
+    assert "Máxima caída:       " in output
+    assert "Máxima caída (comprar y mantener): 35.83%" in output
+
+
+def test_limits_the_buy_and_hold_max_drawdown_to_the_chosen_range(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write_candles_csv(tmp_path / "candles.csv", CandlesMother.two_swings())
+
+    exit_code = main(
+        [
+            "--csv",
+            str(path),
+            "--strategy",
+            "rsi",
+            "--fee",
+            "0",
+            "--to",
+            "2024-01-01T20:00:00Z",
+        ]
+    )
+
+    # Solo velas 0 a 19: equity 10000 -> 12000 -> 8000 (cierre 80)
+    # Caída: (12000 - 8000) / 12000
+    assert exit_code == 0
+    assert "Máxima caída (comprar y mantener): 33.33%" in capsys.readouterr().out
+
+
 def test_accepts_the_stop_loss_and_position_size_options(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

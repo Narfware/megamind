@@ -112,6 +112,7 @@ def _metrics(result: BacktestResult) -> list[str]:
         f"Rentabilidad:       {result.total_return():+.2%}",
         f"Comprar y mantener: {result.buy_and_hold_return():+.2%}",
         f"Máxima caída:       {result.max_drawdown():.2%}",
+        f"Máxima caída (comprar y mantener): {result.buy_and_hold_max_drawdown():.2%}",
         f"Operaciones:        {result.number_of_trades()}",
         f"Aciertos:           {result.win_rate():.0%}",
     ]
