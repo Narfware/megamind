@@ -33,28 +33,35 @@ def main(argv: list[str]) -> int:
     except ValueError as error:
         parser.error(str(error))
     candles = CsvCandleSource(args.csv).load().between(args.start, args.end)
-
     if args.split is None:
-        for name in args.strategy:
-            result = Backtester(STRATEGIES[name](), config).run(candles)
-            print(report(name, result))
-        return 0
+        return _print_backtests(args.strategy, candles, config)
+    return _print_out_of_sample(args.strategy, candles, config, args.split)
 
+
+def _print_backtests(names: list[str], candles: Candles, config: BacktestConfig) -> int:
+    for name in names:
+        result = Backtester(STRATEGIES[name](), config).run(candles)
+        print(report(name, result))
+    return 0
+
+
+def _print_out_of_sample(
+    names: list[str], candles: Candles, config: BacktestConfig, train_fraction: float
+) -> int:
     try:
         reports = [
             out_of_sample_report(
                 name,
                 OutOfSampleBacktest(STRATEGIES[name](), config).run(
-                    candles, args.split
+                    candles, train_fraction
                 ),
             )
-            for name in args.strategy
+            for name in names
         ]
     except SEGMENT_ERRORS as error:
         print(error, file=sys.stderr)
         return 1
-    for text in reports:
-        print(text)
+    print("\n".join(reports))
     return 0
 
 
