@@ -12,6 +12,8 @@ from megamind.apps.arguments import utc_day
 from megamind.apps.strategies import STRATEGIES
 from megamind.domain.candle import Candles
 from megamind.domain.errors import SegmentTooShort
+from megamind.domain.interfaces.strategy import Strategy
+from megamind.domain.strategies.regime_filtered import RegimeFilteredStrategy
 from megamind.infrastructure.csv_candle_source import CsvCandleSource
 
 # Un tramo demasiado corto, o un --split que deja un tramo vacío (ValueError)
@@ -32,31 +34,42 @@ def main(argv: list[str]) -> int:
         )
     except ValueError as error:
         parser.error(str(error))
+    chosen = [_labeled(name, args) for name in args.strategy]
     candles = CsvCandleSource(args.csv).load().between(args.start, args.end)
     if args.split is None:
-        return _print_backtests(args.strategy, candles, config)
-    return _print_out_of_sample(args.strategy, candles, config, args.split)
+        return _print_backtests(chosen, candles, config)
+    return _print_out_of_sample(chosen, candles, config, args.split)
 
 
-def _print_backtests(names: list[str], candles: Candles, config: BacktestConfig) -> int:
-    for name in names:
-        result = Backtester(STRATEGIES[name](), config).run(candles)
+def _labeled(name: str, args: argparse.Namespace) -> tuple[str, Strategy]:
+    if args.adx_min is None:
+        return name, STRATEGIES[name]()
+    filtered = RegimeFilteredStrategy(STRATEGIES[name](), args.adx_period, args.adx_min)
+    return f"{name} + adx>={args.adx_min:g}", filtered
+
+
+def _print_backtests(
+    chosen: list[tuple[str, Strategy]], candles: Candles, config: BacktestConfig
+) -> int:
+    for name, strategy in chosen:
+        result = Backtester(strategy, config).run(candles)
         print(report(name, result))
     return 0
 
 
 def _print_out_of_sample(
-    names: list[str], candles: Candles, config: BacktestConfig, train_fraction: float
+    chosen: list[tuple[str, Strategy]],
+    candles: Candles,
+    config: BacktestConfig,
+    train_fraction: float,
 ) -> int:
     try:
         reports = [
             out_of_sample_report(
                 name,
-                OutOfSampleBacktest(STRATEGIES[name](), config).run(
-                    candles, train_fraction
-                ),
+                OutOfSampleBacktest(strategy, config).run(candles, train_fraction),
             )
-            for name in names
+            for name, strategy in chosen
         ]
     except SEGMENT_ERRORS as error:
         print(error, file=sys.stderr)
@@ -117,6 +130,26 @@ def _train_fraction(text: str) -> float:
     return fraction
 
 
+def _positive_float(text: str) -> float:
+    try:
+        number = float(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{text!r} no es un número") from error
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"{text} debe ser positivo")
+    return number
+
+
+def _positive_int(text: str) -> int:
+    try:
+        number = int(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{text!r} no es un entero") from error
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"{text} debe ser positivo")
+    return number
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Backtest de estrategias sobre un CSV")
     parser.add_argument("--csv", type=Path, required=True)
@@ -142,6 +175,17 @@ def _parser() -> argparse.ArgumentParser:
         "--split",
         type=_train_fraction,
         help="Parte inicial para entrenar (0.7); el resto se usa como prueba",
+    )
+    parser.add_argument(
+        "--adx-min",
+        type=_positive_float,
+        help="Bloquea las compras si el ADX queda por debajo de este valor (25)",
+    )
+    parser.add_argument(
+        "--adx-period",
+        type=_positive_int,
+        default=14,
+        help="Periodo del ADX para --adx-min",
     )
     parser.add_argument(
         "--from", dest="start", type=utc_day, help="Incluido, UTC (AAAA-MM-DD)"
