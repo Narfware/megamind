@@ -15,7 +15,7 @@ src/
 │   │   └── strategies/         # Una estrategia por fichero
 │   ├── application/            # Casos de uso que orquestan el dominio
 │   │   ├── download_candles.py # DownloadCandles: carga un rango de una fuente y lo guarda
-│   │   └── backtesting/        # Backtester, BacktestConfig, BacktestResult, Trade
+│   │   └── backtesting/        # Backtester, OutOfSampleBacktest, BacktestConfig, BacktestResult, Trade
 │   ├── infrastructure/         # Adaptadores: pandas, CSV, Binance (histórico público)
 │   └── apps/                   # Puntos de entrada (CLI) y composición de dependencias
 └── tests/                      # Espejo de src/megamind
