@@ -1,11 +1,12 @@
-from megamind.domain.position import LongPosition, NoPosition, Position
+from megamind.domain.position import LongPosition, NoPosition, Position, ShortPosition
 
 
 class Portfolio:
     """Caja y posición de un activo, con comisiones.
 
-    Una sola posición a la vez. `buy` invierte `position_fraction` de la caja
-    (1.0 = toda); el resto se queda en caja. `sell` vende toda la posición.
+    Una sola posición a la vez. `open_long` invierte `position_fraction` de la caja
+    (1.0 = toda); `open_short` reserva esa misma fracción como garantía a 1x. `close`
+    cierra la posición abierta. El resto de la caja queda en efectivo.
     """
 
     def __init__(self, cash: float, fee_rate: float, position_fraction: float) -> None:
@@ -17,7 +18,7 @@ class Portfolio:
     def is_invested(self) -> bool:
         return self._position.is_open()
 
-    def buy(self, price: float) -> float:
+    def open_long(self, price: float) -> float:
         """Invierte `position_fraction` de la caja. Devuelve lo invertido."""
         if self.is_invested():
             return 0.0
@@ -28,8 +29,21 @@ class Portfolio:
         self._cash -= invested
         return invested
 
-    def sell(self, price: float) -> float:
-        """Vende toda la posición. Devuelve lo cobrado, neto de comisión."""
+    def open_short(self, price: float) -> float:
+        """Reserva `position_fraction` de la caja como garantía. Devuelve esa cifra."""
+        if self.is_invested():
+            return 0.0
+        margin = self._cash * self._position_fraction
+        self._position = ShortPosition(
+            units=margin * (1 - self._fee_rate) / price,
+            entry_price=price,
+            fee_rate=self._fee_rate,
+        )
+        self._cash -= margin
+        return margin
+
+    def close(self, price: float) -> float:
+        """Cierra la posición. Devuelve lo recuperado, neto de comisión."""
         proceeds = self._position.settle(price)
         self._cash += proceeds
         self._position = NoPosition()

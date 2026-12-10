@@ -45,3 +45,28 @@ class LongPosition(Position):
 
     def settle(self, price: float) -> float:
         return self._units * price * (1 - self._fee_rate)
+
+
+class ShortPosition(Position):
+    """Corto a 1x: se vendieron unidades a la entrada y se recompran al cerrar.
+
+    La garantía neta, lo que valían las unidades a la entrada, es la inversión menos
+    la comisión de entrada. Gana `unidades * (entrada - precio)`. Ver
+    docs/backtesting.md.
+    """
+
+    def __init__(self, units: float, entry_price: float, fee_rate: float) -> None:
+        self._units = units
+        self._entry_price = entry_price
+        self._fee_rate = fee_rate
+
+    def is_open(self) -> bool:
+        return True
+
+    def equity(self, price: float) -> float:
+        margin = self._units * self._entry_price
+        return margin + self._units * (self._entry_price - price)
+
+    def settle(self, price: float) -> float:
+        exit_fee = self._units * price * self._fee_rate
+        return max(0.0, self.equity(price) - exit_fee)

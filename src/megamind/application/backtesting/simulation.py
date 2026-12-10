@@ -72,7 +72,7 @@ class Simulation:
     def _buy(self, candle: Candle, atr: float | None) -> None:
         if self._portfolio.is_invested() or self._reentry_blocked:
             return
-        invested = self._portfolio.buy(candle.open)
+        invested = self._portfolio.open_long(candle.open)
         self._trade = OpenTrade(
             Entry(candle.timestamp, candle.open, invested),
             self._new_stop(candle.open, atr),
@@ -101,6 +101,6 @@ class Simulation:
     def _close(self, time: datetime, price: float, reason: ExitReason) -> None:
         if self._trade is None:
             return
-        proceeds = self._portfolio.sell(price)
+        proceeds = self._portfolio.close(price)
         self._trades.append(self._trade.close(time, price, reason, proceeds))
         self._trade = None
