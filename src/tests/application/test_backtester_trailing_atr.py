@@ -23,6 +23,8 @@ TRAILING = BacktestConfig(
     stop_loss_rate=None,
     position_fraction=1.0,
     trailing_atr=TrailingAtr(multiplier=2, period=1),
+    allow_short=False,
+    funding_rate=0.0,
 )
 
 # Las velas 0 y 1 dan el ATR de la compra: la vela 1 tiene rango 4, así que el stop
@@ -200,6 +202,8 @@ class TestBacktesterWithTrailingAtr:
             stop_loss_rate=None,
             position_fraction=1.0,
             trailing_atr=TrailingAtr(multiplier=2, period=1),
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = run({2: Operation.BUY, 3: Operation.SELL}, WICK_PRICES, config)
@@ -218,6 +222,8 @@ class TestBacktesterWithTrailingAtr:
             stop_loss_rate=None,
             position_fraction=0.5,
             trailing_atr=TrailingAtr(multiplier=2, period=1),
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = run({2: Operation.BUY, 3: Operation.SELL}, WICK_PRICES, config)

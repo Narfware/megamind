@@ -16,6 +16,8 @@ CONFIG = BacktestConfig(
     stop_loss_rate=None,
     position_fraction=1.0,
     trailing_atr=None,
+    allow_short=False,
+    funding_rate=0.0,
 )
 
 # Test de REGRESIÓN, no de cálculo: estos valores se fijaron ejecutando una vez el

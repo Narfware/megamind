@@ -42,6 +42,8 @@ def main(argv: list[str]) -> int:
             stop_loss_rate=args.stop_loss,
             position_fraction=args.position_size,
             trailing_atr=_trailing_atr(args),
+            allow_short=False,
+            funding_rate=0.0,
         )
     except ValueError as error:
         parser.error(str(error))

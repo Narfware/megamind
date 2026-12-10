@@ -17,6 +17,8 @@ CONFIG = BacktestConfig(
     stop_loss_rate=None,
     position_fraction=1.0,
     trailing_atr=None,
+    allow_short=False,
+    funding_rate=0.0,
 )
 # 200 velas: sobra para el calentamiento de Ichimoku (78)
 LENGTH = 200
