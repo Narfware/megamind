@@ -1,9 +1,9 @@
 import argparse
 import sys
-from datetime import datetime, timedelta
 from pathlib import Path
 
 from megamind.application.download_candles import DownloadCandles
+from megamind.apps.arguments import utc_day
 from megamind.domain.errors import CandleGaps, ExchangeUnavailable, NoCandlesFound
 from megamind.infrastructure.binance_candle_source import (
     INTERVAL_STEPS,
@@ -35,20 +35,6 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-def _utc_day(text: str) -> datetime:
-    try:
-        moment = datetime.fromisoformat(text)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(
-            f"fecha no válida {text!r}, usa AAAA-MM-DD"
-        ) from error
-    if moment.utcoffset() not in (None, timedelta(0)):
-        raise argparse.ArgumentTypeError(
-            f"{text!r} no está en UTC: usa AAAA-MM-DD o termina en Z"
-        )
-    return moment.replace(tzinfo=None)
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Descarga velas históricas públicas de Binance a un CSV"
@@ -56,10 +42,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--pair", default="BTCUSDT")
     parser.add_argument("--timeframe", required=True, choices=sorted(INTERVAL_STEPS))
     parser.add_argument(
-        "--from", dest="start", type=_utc_day, required=True, help="Incluido, UTC"
+        "--from", dest="start", type=utc_day, required=True, help="Incluido, UTC"
     )
     parser.add_argument(
-        "--to", dest="end", type=_utc_day, required=True, help="Excluido, UTC"
+        "--to", dest="end", type=utc_day, required=True, help="Excluido, UTC"
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--base-url", default="https://api.binance.com")
