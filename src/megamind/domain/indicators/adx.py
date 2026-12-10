@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from statistics import fmean
 
 from megamind.domain.candle import Candle, Candles
+from megamind.domain.indicators.true_range import true_range
 
 HUNDRED = 100.0
 
@@ -29,8 +30,8 @@ def average_directional_index(candles: Candles, period: int) -> float:
     plus_dms = _wilder_sums([move.plus_dm for move in movements], period)
     minus_dms = _wilder_sums([move.minus_dm for move in movements], period)
     dxs = [
-        _dx(true_range, plus_dm, minus_dm)
-        for true_range, plus_dm, minus_dm in zip(
+        _dx(smoothed_range, plus_dm, minus_dm)
+        for smoothed_range, plus_dm, minus_dm in zip(
             true_ranges, plus_dms, minus_dms, strict=True
         )
     ]
@@ -52,13 +53,8 @@ def _movements(candles: Candles) -> list[_Movement]:
 def _movement(previous: Candle, current: Candle) -> _Movement:
     up = current.high - previous.high
     down = previous.low - current.low
-    true_range = max(
-        current.high - current.low,
-        abs(current.high - previous.close),
-        abs(current.low - previous.close),
-    )
     return _Movement(
-        true_range=true_range,
+        true_range=true_range(previous, current),
         plus_dm=_directional_move(up, down),
         minus_dm=_directional_move(down, up),
     )

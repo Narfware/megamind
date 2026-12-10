@@ -1,6 +1,7 @@
 from statistics import fmean
 
 from megamind.domain.candle import Candles
+from megamind.domain.indicators.true_range import true_range
 
 
 def average_true_range(candles: Candles, period: int) -> list[float | None]:
@@ -26,9 +27,8 @@ def average_true_range(candles: Candles, period: int) -> list[float | None]:
 
 def _true_ranges(candles: Candles) -> list[float]:
     """Rango verdadero de cada vela desde la 1: `ranges[k]` es el de la vela `k + 1`."""
+    items = list(candles)
     return [
-        max(high - low, abs(high - previous), abs(low - previous))
-        for high, low, previous in zip(
-            candles.highs()[1:], candles.lows()[1:], candles.closes()[:-1], strict=True
-        )
+        true_range(previous, current)
+        for previous, current in zip(items, items[1:], strict=False)
     ]
