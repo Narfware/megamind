@@ -57,6 +57,38 @@ Con `--adx-min 25` cada estrategia elegida se envuelve en un filtro que conviert
 - **Umbral y periodo a priori.** Se fijan antes de ver resultados y no se optimizan. Ajustarlos mirando el backtest convierte el resultado en una prueba dentro de muestra.
 - **No es combinar estrategias.** Es una sola estrategia con una condición extra; no vota ni mezcla señales de otras.
 
+## Validación de Ichimoku diario (BTC y ETH)
+
+Primer resultado documentado con el protocolo de evaluación de la épica. Ichimoku con sus parámetros clásicos, velas diarias, sin ADX ni trailing, comisión 0,1 %, caja 10.000 USDT, sin ajustar nada. Se compara con comprar y mantener usando `--by-year`.
+
+**Criterio fijado antes de ejecutar** (issue #29): Ichimoku se considera confirmada en un activo si (1) su caída máxima es menor que la de comprar y mantener y (2) en cada año en que comprar y mantener pierde, Ichimoku pierde menos o gana.
+
+| Datos | Rentabilidad | Comprar y mantener | Caída máx. | Caída máx. (C&M) | Años en que C&M pierde | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| BTC 2017-09 → 2020-02 | +33,6 % | +10,8 % | 66,7 % | 83,2 % | 2018: −51 % frente a −73 % | Confirmada |
+| BTC 2020-03 → 2026-11 | +848,9 % | +514,5 % | 46,7 % | 76,6 % | 2022: −27 % frente a −64 %; 2025: +10 % frente a −6 %; 2026: +11 % frente a −32 % | Confirmada |
+| ETH 2017-09 → 2020-02 | +106,4 % | −34,6 % | 70,5 % | 94,0 % | 2018: −22 % frente a −82 %; **2019: −8,6 % frente a −1,7 %** | **No confirmada** |
+| ETH 2020-03 → 2026-11 | +942,8 % | +702,9 % | 74,6 % | 79,3 % | 2022: −47 % frente a −67 %; 2025: +67 % frente a −11 %; 2026: −9 % frente a −44 % | Confirmada |
+
+Los años parciales (2017, 2020 en los tramos antiguos y 2020, 2026 en los recientes) se informan en la tabla de `--by-year`. Los datos diarios anteriores a 2020 se descargaron sin huecos, así que no hizo falta `--allow-gaps`.
+
+### Qué se concluye
+
+- **Protege en las caídas.** En los cinco años bajistas de BTC y ETH en que comprar y mantener pierde mucho (2018, 2022, 2025, 2026 y, en parte, 2019 en ETH), Ichimoku pierde mucho menos que el mercado o gana. La caída máxima es menor en los cuatro tramos.
+- **Falla un criterio, por poco.** En ETH 2017-2020 la condición 2 no se cumple por 2019: pierde un 8,6 % frente a un 1,7 % de comprar y mantener, en un año lateral. Por el criterio fijado, la estrategia no queda confirmada en ese tramo, y así se documenta. Es un recordatorio de que Ichimoku también sufre falsas señales en rangos.
+- **Renuncia a mucha subida.** En los años alcistas se queda por debajo (por ejemplo ETH 2021: +174 % frente a +399 %; BTC 2023: +61 % frente a +156 %).
+
+### Qué no se puede concluir
+
+- **Los tramos no son independientes.** BTC y ETH están muy correlacionados, así que ETH 2020-2026 no es una confirmación independiente de BTC 2020-2026. Los únicos datos realmente nuevos son los de 2017-2020.
+- **Pocas operaciones.** Entre 9 y 26 por tramo; los resultados dependen de unas pocas operaciones grandes.
+- **Selección.** Ichimoku diario se eligió entre varias estrategias, variantes y timeframes probados sobre BTC 2020-2026. El resultado de ese tramo está contaminado por esa elección.
+- **Un solo mercado y la comisión de partida (0,1 %).** No se ha probado con otros activos (la plata no está en el spot de Binance) ni con comisiones reales.
+
+### Siguiente paso
+
+Es una candidata razonable para investigar más, no una estrategia validada. Lo siguiente es el slice de posiciones cortas (#30) y probar otros activos si hay una fuente de datos.
+
 ## Lanzarlo
 
 ```bash
