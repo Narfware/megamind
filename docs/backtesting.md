@@ -57,6 +57,19 @@ Con `--adx-min 25` cada estrategia elegida se envuelve en un filtro que conviert
 - **Umbral y periodo a priori.** Se fijan antes de ver resultados y no se optimizan. Ajustarlos mirando el backtest convierte el resultado en una prueba dentro de muestra.
 - **No es combinar estrategias.** Es una sola estrategia con una condición extra; no vota ni mezcla señales de otras.
 
+## Posiciones cortas
+
+Con `--short` el backtest acepta posiciones cortas: un `SELL` abre un corto y un `BUY` lo cierra. Sin el flag, `SELL` solo cierra largas y el resultado no cambia. El informe pasa a mostrar `Operaciones: 12 (7 largas, 5 cortas)`.
+
+- **A 1x.** El corto usa solo la caja que ya tiene la estrategia (`--position-size` de la caja). No hay apalancamiento ni préstamo de margen: el equity del corto es la caja más la ganancia o pérdida de precio, y nunca baja de cero al liquidarse.
+- **Comisión de entrada descontada de la garantía.** Al abrir se retiene la comisión sobre la garantía, y al cerrar se cobra otra sobre el valor de cierre. Así el ida y vuelta cuesta dos comisiones, como en una larga.
+- **Financiación con `--funding-rate`.** Cada vela que el corto está abierto se cobra `--funding-rate` sobre su valor, descontado de la garantía (no de la caja libre, que a 1x es casi cero). El cobro usa el precio de apertura de la vela: la posición que entra en una vela paga desde la siguiente. Debe ser ≥ 0; un valor negativo se rechaza con error de uso. Con `--funding-rate` sin `--short` también es error de uso.
+- **Liquidación.** Un corto a 1x se liquida cuando el precio sube hasta el nivel que consume toda la garantía. Sin financiación ese nivel es el doble de la entrada; la financiación acumulada lo acerca. Si el stop está más cerca que la liquidación, sale el stop; si no, sale la liquidación (`ExitReason.LIQUIDATION`).
+- **Sin reentrada inmediata.** Tras un stop o una liquidación en un lado, el backtest no vuelve a abrir en ese mismo lado hasta que la estrategia emita otra cosa (un `HOLD` o la señal contraria). Así una tendencia que sigue en la misma dirección no reabre la misma operación a cada vela.
+- **Funciona con el resto.** `--split`, `--from/--to`, `--by-year`, `--adx-min`, `--stop-loss` y `--trailing-atr` se aplican a los cortos con la misma geometría de stops en espejo (el stop dinámico sigue al mínimo, no sube tras un rebote).
+
+**Lo que no se modela.** Disponibilidad y coste de préstamo del activo; tasa de financiación variable en el tiempo (aquí es una constante); margen de mantenimiento y liquidación parcial; precio de marca de los perpetuos; apalancamiento por encima de 1x. Un resultado de cortos es, por tanto, una cota optimista de lo que cobraría una operativa real con esos costes.
+
 ## Validación de Ichimoku diario (BTC y ETH)
 
 Primer resultado documentado con el protocolo de evaluación de la épica #1 (parámetros fijados a priori, siempre contra comprar y mantener). Ichimoku con sus parámetros clásicos, velas diarias, sin ADX ni trailing, comisión 0,1 %, caja 10.000 USDT, sin ajustar nada. Se compara con comprar y mantener usando `--by-year`.
@@ -101,4 +114,5 @@ uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimo
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy ichimoku --trailing-atr 3
 uv run python -m megamind.apps.backtest --csv datos/btc_1h.csv --strategy sma-cross --split 0.7
 uv run python -m megamind.apps.backtest --csv datos/btc_1d.csv --strategy ichimoku --by-year
+uv run python -m megamind.apps.backtest --csv datos/btc_1d.csv --strategy ichimoku --short --by-year
 ```

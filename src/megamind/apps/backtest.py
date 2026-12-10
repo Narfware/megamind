@@ -15,6 +15,7 @@ from megamind.apps.strategies import STRATEGIES
 from megamind.domain.candle import Candles
 from megamind.domain.errors import SegmentTooShort
 from megamind.domain.interfaces.strategy import Strategy
+from megamind.domain.side import Side
 from megamind.domain.strategies.regime_filtered import RegimeFilteredStrategy
 from megamind.infrastructure.csv_candle_source import CsvCandleSource
 
@@ -35,6 +36,8 @@ def main(argv: list[str]) -> int:
         parser.error("--from debe ser anterior a --to")
     if args.by_year and args.split is not None:
         parser.error("--by-year no se combina con --split")
+    if args.funding_rate is not None and not args.short:
+        parser.error("--funding-rate requiere --short")
     try:
         config = BacktestConfig(
             initial_cash=args.cash,
@@ -42,6 +45,8 @@ def main(argv: list[str]) -> int:
             stop_loss_rate=args.stop_loss,
             position_fraction=args.position_size,
             trailing_atr=_trailing_atr(args),
+            allow_short=args.short,
+            funding_rate=_funding_rate(args),
         )
     except ValueError as error:
         parser.error(str(error))
@@ -69,7 +74,7 @@ def _print_backtests(
 ) -> int:
     for name, strategy in chosen:
         result = Backtester(strategy, config).run(candles)
-        print(report(name, result))
+        print(report(name, result, config.allow_short))
         if by_year:
             print("\n".join(_yearly_lines(yearly_returns(candles, result))))
     return 0
@@ -106,6 +111,7 @@ def _print_out_of_sample(
             out_of_sample_report(
                 name,
                 OutOfSampleBacktest(strategy, config).run(candles, train_fraction),
+                config.allow_short,
             )
             for name, strategy in chosen
         ]
@@ -116,24 +122,24 @@ def _print_out_of_sample(
     return 0
 
 
-def report(name: str, result: BacktestResult) -> str:
-    return "\n".join([f"== {name} ==", *_metrics(result)])
+def report(name: str, result: BacktestResult, with_sides: bool) -> str:
+    return "\n".join([f"== {name} ==", *_metrics(result, with_sides)])
 
 
-def out_of_sample_report(name: str, result: OutOfSampleResult) -> str:
+def out_of_sample_report(name: str, result: OutOfSampleResult, with_sides: bool) -> str:
     return "\n".join(
         [
             f"== {name} ==",
             _segment_title("Entrenamiento", result.train_candles),
-            *_metrics(result.train),
+            *_metrics(result.train, with_sides),
             "",
             _segment_title("Prueba", result.test_candles),
-            *_metrics(result.test),
+            *_metrics(result.test, with_sides),
         ]
     )
 
 
-def _metrics(result: BacktestResult) -> list[str]:
+def _metrics(result: BacktestResult, with_sides: bool) -> list[str]:
     return [
         f"Equity final:       {result.final_equity:,.2f}"
         f" (inicial {result.initial_cash:,.2f})",
@@ -141,9 +147,18 @@ def _metrics(result: BacktestResult) -> list[str]:
         f"Comprar y mantener: {result.buy_and_hold_return():+.2%}",
         f"Máxima caída:       {result.max_drawdown():.2%}",
         f"Máxima caída (comprar y mantener): {result.buy_and_hold_max_drawdown():.2%}",
-        f"Operaciones:        {result.number_of_trades()}",
+        _operations_line(result, with_sides),
         f"Aciertos:           {result.win_rate():.0%}",
     ]
+
+
+def _operations_line(result: BacktestResult, with_sides: bool) -> str:
+    if not with_sides:
+        return f"Operaciones:        {result.number_of_trades()}"
+    total = result.number_of_trades()
+    longs = result.number_of_trades_on(Side.LONG)
+    shorts = result.number_of_trades_on(Side.SHORT)
+    return f"Operaciones:        {total} ({longs} largas, {shorts} cortas)"
 
 
 def _segment_title(name: str, candles: Candles) -> str:
@@ -163,6 +178,12 @@ def _trailing_atr(args: argparse.Namespace) -> TrailingAtr | None:
     if args.trailing_atr is None:
         return None
     return TrailingAtr(multiplier=args.trailing_atr, period=_atr_period(args))
+
+
+def _funding_rate(args: argparse.Namespace) -> float:
+    if args.funding_rate is None:
+        return 0.0
+    return args.funding_rate
 
 
 def _adx_period(args: argparse.Namespace) -> int:
@@ -237,6 +258,16 @@ def _parser() -> argparse.ArgumentParser:
         "--atr-period",
         type=int,
         help="Periodo del ATR (con --trailing-atr; 14 por defecto)",
+    )
+    parser.add_argument(
+        "--short",
+        action="store_true",
+        help="Permite posiciones cortas: SELL abre un corto y BUY lo cierra",
+    )
+    parser.add_argument(
+        "--funding-rate",
+        type=float,
+        help="Financiación por vela con un corto abierto, sobre su valor (con --short)",
     )
     parser.add_argument(
         "--by-year",

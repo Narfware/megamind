@@ -16,6 +16,8 @@ NO_FEES = BacktestConfig(
     stop_loss_rate=None,
     position_fraction=1.0,
     trailing_atr=None,
+    allow_short=False,
+    funding_rate=0.0,
 )
 # Una vela por día desde el 29/12/2023 hasta el 3/01/2024, como (apertura, cierre)
 DAILY_START = datetime(2023, 12, 29)

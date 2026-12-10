@@ -24,6 +24,8 @@ class TestBacktestConfig:
             stop_loss_rate=None,
             position_fraction=1,
             trailing_atr=TrailingAtr(multiplier=3, period=14),
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         assert config.trailing_atr == TrailingAtr(multiplier=3, period=14)
@@ -36,4 +38,6 @@ class TestBacktestConfig:
                 stop_loss_rate=0.05,
                 position_fraction=1,
                 trailing_atr=TrailingAtr(multiplier=3, period=14),
+                allow_short=False,
+                funding_rate=0.0,
             )

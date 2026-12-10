@@ -18,6 +18,8 @@ NO_FEES = BacktestConfig(
     stop_loss_rate=None,
     position_fraction=1.0,
     trailing_atr=None,
+    allow_short=False,
+    funding_rate=0.0,
 )
 WITH_STOP = BacktestConfig(
     initial_cash=1000,
@@ -25,6 +27,8 @@ WITH_STOP = BacktestConfig(
     stop_loss_rate=0.05,
     position_fraction=1.0,
     trailing_atr=None,
+    allow_short=False,
+    funding_rate=0.0,
 )
 # Compra a 100 y el stop queda en 95 (5 %)
 STOP_PRICES = [(100, 100), (100, 102), (101, 94), (94, 96)]
@@ -84,6 +88,8 @@ class TestBacktester:
             stop_loss_rate=None,
             position_fraction=1.0,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
@@ -156,6 +162,8 @@ class TestBacktester:
             stop_loss_rate=None,
             position_fraction=0.5,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({}, config)
@@ -195,6 +203,8 @@ class TestBacktester:
             stop_loss_rate=None,
             position_fraction=0.5,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
@@ -226,6 +236,8 @@ class TestBacktester:
                 stop_loss_rate=stop_loss_rate,
                 position_fraction=1,
                 trailing_atr=None,
+                allow_short=False,
+                funding_rate=0.0,
             )
 
     @pytest.mark.parametrize("position_fraction", [0, 1.1, -0.5])
@@ -239,6 +251,8 @@ class TestBacktester:
                 stop_loss_rate=None,
                 position_fraction=position_fraction,
                 trailing_atr=None,
+                allow_short=False,
+                funding_rate=0.0,
             )
 
     def test_closes_at_the_stop_price_when_the_low_touches_it(self) -> None:
@@ -450,6 +464,8 @@ class TestBacktester:
             stop_loss_rate=0.05,
             position_fraction=1.0,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
@@ -475,6 +491,8 @@ class TestBacktester:
             stop_loss_rate=0.05,
             position_fraction=0.5,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({1: Operation.BUY}, config, STOP_PRICES[:3])
@@ -501,6 +519,8 @@ class TestBacktester:
             stop_loss_rate=0.05,
             position_fraction=0.5,
             trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
         )
 
         result = self._run({}, config, STOP_PRICES)
