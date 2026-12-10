@@ -74,7 +74,7 @@ Los años parciales (2017, 2020 en los tramos antiguos y 2020, 2026 en los recie
 
 ### Qué se concluye
 
-- **Protege en las caídas.** En los cinco años bajistas de BTC y ETH en que comprar y mantener pierde mucho (2018, 2022, 2025, 2026 y, en parte, 2019 en ETH), Ichimoku pierde mucho menos que el mercado o gana. La caída máxima es menor en los cuatro tramos.
+- **Protege en las caídas grandes.** En los años en que BTC y ETH caen con fuerza (2018, 2022, 2025 y 2026), Ichimoku pierde mucho menos que comprar y mantener o gana. La caída máxima es menor en los cuatro tramos, aunque en ETH 2020-2026 por poco (74,6 % frente a 79,3 %).
 - **Falla un criterio, por poco.** En ETH 2017-2020 la condición 2 no se cumple por 2019: pierde un 8,6 % frente a un 1,7 % de comprar y mantener, en un año lateral. Por el criterio fijado, la estrategia no queda confirmada en ese tramo, y así se documenta. Es un recordatorio de que Ichimoku también sufre falsas señales en rangos.
 - **Renuncia a mucha subida.** En los años alcistas se queda por debajo (por ejemplo ETH 2021: +174 % frente a +399 %; BTC 2023: +61 % frente a +156 %).
 
