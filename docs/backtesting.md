@@ -31,6 +31,15 @@ Con `--split 0.7` las velas se parten en orden cronológico: el 70 % inicial es 
 
 **Regla de oro:** no mires el tramo de prueba hasta haber decidido la estrategia y sus parámetros con el de entrenamiento. Cada vez que miras el resultado de la prueba y cambias algo, deja de ser fuera de muestra: a partir de ese momento también la has usado para ajustar.
 
+## Filtro de régimen (ADX)
+
+Con `--adx-min 25` cada estrategia elegida se envuelve en un filtro que convierte sus `BUY` en `HOLD` cuando el ADX de la última vela está por debajo del umbral (sin tendencia clara). `--adx-period` fija el periodo del ADX (14 por defecto). El informe nombra la estrategia con el filtro (`ichimoku + adx>=25`).
+
+- **Solo bloquea compras.** Los `SELL` y los `HOLD` pasan siempre: el filtro nunca retiene una posición abierta.
+- **Sin mirar al futuro.** El ADX usa solo las velas que recibe la estrategia, hasta la vela actual.
+- **Umbral y periodo a priori.** Se fijan antes de ver resultados y no se optimizan. Ajustarlos mirando el backtest convierte el resultado en una prueba dentro de muestra.
+- **No es combinar estrategias.** Es una sola estrategia con una condición extra; no vota ni mezcla señales de otras.
+
 ## Lanzarlo
 
 ```bash
