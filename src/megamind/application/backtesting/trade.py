@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from megamind.domain.side import Side
+
 
 class ExitReason(StrEnum):
     SIGNAL = "signal"
@@ -12,6 +14,7 @@ class ExitReason(StrEnum):
 
 @dataclass(frozen=True)
 class Trade:
+    side: Side
     entry_time: datetime
     exit_time: datetime
     entry_price: float

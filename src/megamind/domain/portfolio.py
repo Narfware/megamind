@@ -1,4 +1,5 @@
 from megamind.domain.position import LongPosition, NoPosition, Position, ShortPosition
+from megamind.domain.side import Side
 
 
 class Portfolio:
@@ -15,8 +16,17 @@ class Portfolio:
         self._position_fraction = position_fraction
         self._position: Position = NoPosition()
 
+    def side(self) -> Side | None:
+        return self._position.side()
+
     def is_invested(self) -> bool:
-        return self._position.is_open()
+        return self.side() is not None
+
+    def open(self, side: Side, price: float) -> float:
+        """Abre una posición del lado dado. Devuelve lo invertido o reservado."""
+        if side is Side.LONG:
+            return self.open_long(price)
+        return self.open_short(price)
 
     def open_long(self, price: float) -> float:
         """Invierte `position_fraction` de la caja. Devuelve lo invertido."""

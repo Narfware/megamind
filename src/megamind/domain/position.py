@@ -1,12 +1,14 @@
 from abc import ABC, abstractmethod
 
+from megamind.domain.side import Side
+
 
 class Position(ABC):
     """Posición abierta de un activo: cuánto vale y cuánto se recupera al cerrarla."""
 
     @abstractmethod
-    def is_open(self) -> bool:
-        """Si hay una posición abierta."""
+    def side(self) -> Side | None:
+        """Lado de la posición, o None si no hay ninguna."""
 
     @abstractmethod
     def equity(self, price: float) -> float:
@@ -20,8 +22,8 @@ class Position(ABC):
 class NoPosition(Position):
     """Sin posición: la caja libre es todo el capital."""
 
-    def is_open(self) -> bool:
-        return False
+    def side(self) -> Side | None:
+        return None
 
     def equity(self, price: float) -> float:
         return 0.0
@@ -37,8 +39,8 @@ class LongPosition(Position):
         self._units = units
         self._fee_rate = fee_rate
 
-    def is_open(self) -> bool:
-        return True
+    def side(self) -> Side | None:
+        return Side.LONG
 
     def equity(self, price: float) -> float:
         return self._units * price
@@ -60,8 +62,8 @@ class ShortPosition(Position):
         self._entry_price = entry_price
         self._fee_rate = fee_rate
 
-    def is_open(self) -> bool:
-        return True
+    def side(self) -> Side | None:
+        return Side.SHORT
 
     def equity(self, price: float) -> float:
         margin = self._units * self._entry_price

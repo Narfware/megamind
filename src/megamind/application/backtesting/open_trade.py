@@ -4,10 +4,12 @@ from datetime import datetime
 from megamind.application.backtesting.stops import Exit, Stop
 from megamind.application.backtesting.trade import ExitReason, Trade
 from megamind.domain.candle import Candle
+from megamind.domain.side import Side
 
 
 @dataclass(frozen=True)
 class Entry:
+    side: Side
     time: datetime
     price: float
     invested: float
@@ -33,6 +35,7 @@ class OpenTrade:
         self, time: datetime, price: float, reason: ExitReason, proceeds: float
     ) -> Trade:
         return Trade(
+            side=self._entry.side,
             entry_time=self._entry.time,
             exit_time=time,
             entry_price=self._entry.price,

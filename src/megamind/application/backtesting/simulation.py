@@ -64,17 +64,30 @@ class Simulation:
         if operation is Operation.BUY:
             self._buy(candle, atr)
         if operation is Operation.SELL:
-            self._close(candle.timestamp, candle.open, ExitReason.SIGNAL)
+            self._sell(candle, atr)
 
     def _buy(self, candle: Candle, atr: float | None) -> None:
-        if self._portfolio.is_invested() or self._reentry_blocked:
+        if self._portfolio.side() is Side.LONG or self._reentry_blocked:
             return
-        invested = self._portfolio.open_long(candle.open)
+        # Con un corto abierto, BUY lo cierra y abre el largo en la misma apertura
+        self._close(candle.timestamp, candle.open, ExitReason.SIGNAL)
+        self._open(Side.LONG, candle, atr)
+
+    def _sell(self, candle: Candle, atr: float | None) -> None:
+        if self._portfolio.side() is Side.SHORT:
+            return
+        # Con un largo abierto, SELL lo cierra; con la caja libre, abre un corto
+        self._close(candle.timestamp, candle.open, ExitReason.SIGNAL)
+        if self._config.allow_short:
+            self._open(Side.SHORT, candle, atr)
+
+    def _open(self, side: Side, candle: Candle, atr: float | None) -> None:
+        invested = self._portfolio.open(side, candle.open)
         self._trade = OpenTrade(
-            Entry(candle.timestamp, candle.open, invested),
-            self._new_stop(candle.open, atr),
+            Entry(side, candle.timestamp, candle.open, invested),
+            self._new_stop(side, candle.open, atr),
         )
-        # La compra ocurre en la apertura: su mínimo también puede tocar el stop
+        # La apertura ocurre a ese precio: su extremo también puede tocar el stop
         self._stop_out(candle)
 
     def _stop_out(self, candle: Candle) -> bool:
@@ -88,8 +101,8 @@ class Simulation:
         self._reentry_blocked = True
         return True
 
-    def _new_stop(self, entry_price: float, atr: float | None) -> Stop:
-        rules = stop_rules_for(Side.LONG)
+    def _new_stop(self, side: Side, entry_price: float, atr: float | None) -> Stop:
+        rules = stop_rules_for(side)
         if self._config.trailing_atr is not None:
             return TrailingStop(
                 rules, self._config.trailing_atr.multiplier, entry_price, atr
