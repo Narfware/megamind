@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 from megamind.application.backtesting.trade import Trade
+from megamind.domain.side import Side
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,9 @@ class BacktestResult:
 
     def number_of_trades(self) -> int:
         return len(self.trades)
+
+    def number_of_trades_on(self, side: Side) -> int:
+        return sum(trade.side is side for trade in self.trades)
 
     def win_rate(self) -> float:
         if not self.trades:
