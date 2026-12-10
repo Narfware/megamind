@@ -59,7 +59,7 @@ Con `--adx-min 25` cada estrategia elegida se envuelve en un filtro que conviert
 
 ## Validación de Ichimoku diario (BTC y ETH)
 
-Primer resultado documentado con el protocolo de evaluación de la épica. Ichimoku con sus parámetros clásicos, velas diarias, sin ADX ni trailing, comisión 0,1 %, caja 10.000 USDT, sin ajustar nada. Se compara con comprar y mantener usando `--by-year`.
+Primer resultado documentado con el protocolo de evaluación de la épica #1 (parámetros fijados a priori, siempre contra comprar y mantener). Ichimoku con sus parámetros clásicos, velas diarias, sin ADX ni trailing, comisión 0,1 %, caja 10.000 USDT, sin ajustar nada. Se compara con comprar y mantener usando `--by-year`.
 
 **Criterio fijado antes de ejecutar** (issue #29): Ichimoku se considera confirmada en un activo si (1) su caída máxima es menor que la de comprar y mantener y (2) en cada año en que comprar y mantener pierde, Ichimoku pierde menos o gana.
 
@@ -74,13 +74,16 @@ Los años parciales (2017, 2020 en los tramos antiguos y 2020, 2026 en los recie
 
 ### Qué se concluye
 
-- **Protege en las caídas grandes.** En los años en que BTC y ETH caen con fuerza (2018, 2022, 2025 y 2026), Ichimoku pierde mucho menos que comprar y mantener o gana. La caída máxima es menor en los cuatro tramos, aunque en ETH 2020-2026 por poco (74,6 % frente a 79,3 %).
-- **Falla un criterio, por poco.** En ETH 2017-2020 la condición 2 no se cumple por 2019: pierde un 8,6 % frente a un 1,7 % de comprar y mantener, en un año lateral. Por el criterio fijado, la estrategia no queda confirmada en ese tramo, y así se documenta. Es un recordatorio de que Ichimoku también sufre falsas señales en rangos.
+- **Limitó las pérdidas en la mayoría de los años bajistas.** En 2018, 2022, 2025 y 2026 (parcial) pierde menos que comprar y mantener o gana, con la excepción de ETH 2019. Las caídas de 2025 son moderadas (−6 % en BTC y −11 % en ETH) y 2026 es un año sin cerrar. La caída máxima es menor en los cuatro tramos, aunque en ETH 2020-2026 por poco (74,6 % frente a 79,3 %).
+- **Falla un criterio.** En ETH 2017-2020 la condición 2 no se cumple por 2019: pierde un 8,6 % frente a un 1,7 % de comprar y mantener. Por el criterio fijado, la estrategia no queda confirmada en ese tramo, y así se documenta. Esta validación no explica por qué falla ese año.
 - **Renuncia a mucha subida.** En los años alcistas se queda por debajo (por ejemplo ETH 2021: +174 % frente a +399 %; BTC 2023: +61 % frente a +156 %).
 
 ### Qué no se puede concluir
 
-- **Los tramos no son independientes.** BTC y ETH están muy correlacionados, así que ETH 2020-2026 no es una confirmación independiente de BTC 2020-2026. Los únicos datos realmente nuevos son los de 2017-2020.
+- **Los tramos no son independientes.** BTC y ETH están muy correlacionados, así que ni ETH 2020-2026 es una confirmación independiente de BTC 2020-2026 ni ETH 2017-2020 lo es de BTC 2017-2020. Lo único que no se vio al elegir la estrategia son los tramos de 2017-2020.
+- **Años parciales.** 2026 solo llega hasta noviembre y es el que cuenta como año bajista en dos de las tres filas confirmadas de 2020-2026 (BTC y ETH). El veredicto de esas filas se apoya en parte en un año sin cerrar.
+- **Calentamiento.** Ichimoku necesita 78 velas antes de decidir, y comprar y mantener parte de la primera decisión y no de la primera vela. Las rentabilidades totales de la tabla son comparables entre sí, no con el primer cierre de cada archivo.
+- **Fechas de inicio y fin.** Los resultados de cada tramo dependen de dónde empieza y acaba (por ejemplo, el +10,8 % de comprar y mantener en BTC 2017-2020 depende de partir de 2017-09).
 - **Pocas operaciones.** Entre 9 y 26 por tramo; los resultados dependen de unas pocas operaciones grandes.
 - **Selección.** Ichimoku diario se eligió entre varias estrategias, variantes y timeframes probados sobre BTC 2020-2026. El resultado de ese tramo está contaminado por esa elección.
 - **Un solo mercado y la comisión de partida (0,1 %).** No se ha probado con otros activos (la plata no está en el spot de Binance) ni con comisiones reales.
