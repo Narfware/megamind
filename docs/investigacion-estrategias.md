@@ -2,6 +2,8 @@
 
 Consultado el **2026-12-11**. Objetivo: entender qué hace cada familia de estrategias, para qué sirve y qué dice la evidencia, para decidir qué diseñar en megamind.
 
+Segunda ronda (tendencia multi-horizonte con tamaño por volatilidad y validación estadística): [`investigacion-tendencia-volatilidad.md`](investigacion-tendencia-volatilidad.md).
+
 ## Aviso de alcance (leer primero)
 
 Este documento se apoya en fuentes abiertas en `arxiv.org`, `www.nber.org` e `ideas.repec.org`. Qué se leyó realmente, por fuente, está en la sección 9 (columna «Lectura»): **entera**, **en parte** o **solo abstract**.
