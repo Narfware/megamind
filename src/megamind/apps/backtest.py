@@ -259,7 +259,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--cash", type=float, default=10_000.0)
     parser.add_argument("--fee", type=float, default=0.001, help="Por operación")
     parser.add_argument(
-        "--stop-loss", type=float, help="Cierre si cae este % desde la compra (0.05)"
+        "--stop-loss", type=float, help="Cierre si cae este %% desde la compra (0.05)"
     )
     parser.add_argument(
         "--position-size",
