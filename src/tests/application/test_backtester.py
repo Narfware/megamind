@@ -98,6 +98,22 @@ class TestBacktester:
         assert result.final_equity == pytest.approx(1176.12)
         assert result.trades[0].return_rate == pytest.approx(0.17612)
 
+    def test_records_the_fees_as_a_share_of_the_invested_capital(self) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0.01,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=False,
+            funding_rate=0.0,
+        )
+
+        result = self._run({1: Operation.BUY, 3: Operation.SELL}, config)
+
+        # Entrada: 1000 * 0,01 = 10. Salida: 9,9 unidades * 120 * 0,01 = 11,88
+        assert result.trades[0].fees == pytest.approx(0.02188)
+
     def test_closes_an_open_position_at_the_last_close(self) -> None:
         result = self._run({1: Operation.BUY}, NO_FEES)
 
@@ -529,6 +545,14 @@ class TestBacktester:
         # 500 + 5 * 96 = 980. Con stop sería 975 y con toda la caja 960.
         assert result.buy_and_hold_equity == pytest.approx(980)
         assert result.final_equity == 1000
+
+    def test_aligns_the_curve_times_with_both_equity_curves(self) -> None:
+        result = self._run({1: Operation.BUY, 3: Operation.SELL}, NO_FEES)
+
+        # Un instante por punto: desde la vela de la primera decisión hasta la última
+        assert result.curve_times == tuple(hour(index) for index in range(6))
+        assert len(result.curve_times) == len(result.equity_curve)
+        assert len(result.curve_times) == len(result.buy_and_hold_curve)
 
     @staticmethod
     def _run(

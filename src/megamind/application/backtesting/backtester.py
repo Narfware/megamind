@@ -37,6 +37,7 @@ class Backtester:
             buy_and_hold_curve=buy_and_hold.equity_curve,
             trades=outcome.trades,
             equity_curve=outcome.equity_curve,
+            curve_times=tuple(candles.timestamps()[first_decision:]),
         )
 
     def _atrs(self, candles: Candles) -> list[float | None]:

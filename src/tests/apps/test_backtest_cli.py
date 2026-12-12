@@ -71,6 +71,24 @@ def test_limits_the_buy_and_hold_max_drawdown_to_the_chosen_range(
     assert "Máxima caída (comprar y mantener): 33.33%" in capsys.readouterr().out
 
 
+def test_shows_sharpe_and_trade_averages_as_unavailable_without_trades(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    flat = CandlesMother.from_open_close([(100, 100)] * 120)
+    path = write_candles_csv(tmp_path / "candles.csv", flat)
+
+    exit_code = main(["--csv", str(path), "--strategy", "sma-cross", "--fee", "0"])
+
+    # Precio plano (apertura = cierre): ninguna variación de equity, así que Sharpe 0
+    output = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Operaciones:        0" in output
+    assert "Sharpe:             0.00 (error estándar" in output
+    assert "Sharpe (comprar y mantener): 0.00 (error estándar" in output
+    assert "Media por operación: no disponible" in output
+    assert "Coste medio por operación: no disponible" in output
+
+
 def test_accepts_the_stop_loss_and_position_size_options(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
