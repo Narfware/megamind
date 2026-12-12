@@ -30,7 +30,15 @@ EXPECTED: dict[str, tuple[float, int]] = {
     "rsi": (12216.00, 1),
     "sma-100": (14722.98, 4),
     "sma-cross": (18669.68, 4),
+    "trend-vote-fast": (16485.22, 9),
+    "trend-vote": (13168.59, 1),
 }
+
+# trend-vote-slow necesita 300 velas y el backtester pide 2 más de calentamiento
+# (301). regression_daily.csv tiene 300, así que no puede correr en él. Alargar el
+# CSV movería el resultado de todas las estrategias: queda fuera hasta entonces.
+NOT_RUNNABLE_ON_CSV = {"trend-vote-slow"}
+REGRESSION_STRATEGIES = sorted(set(STRATEGIES) - NOT_RUNNABLE_ON_CSV)
 
 CHANGED_MESSAGE = (
     "El resultado de {name} sobre regression_daily.csv ha cambiado. Si el cambio "
@@ -40,7 +48,7 @@ CHANGED_MESSAGE = (
 
 
 class TestBacktestRegression:
-    @pytest.mark.parametrize("name", sorted(STRATEGIES))
+    @pytest.mark.parametrize("name", REGRESSION_STRATEGIES)
     def test_strategy_keeps_its_fixed_equity_on_the_regression_csv(
         self, name: str
     ) -> None:
@@ -51,7 +59,7 @@ class TestBacktestRegression:
             CHANGED_MESSAGE.format(name=name)
         )
 
-    @pytest.mark.parametrize("name", sorted(STRATEGIES))
+    @pytest.mark.parametrize("name", REGRESSION_STRATEGIES)
     def test_strategy_keeps_its_fixed_number_of_trades_on_the_regression_csv(
         self, name: str
     ) -> None:
@@ -63,7 +71,7 @@ class TestBacktestRegression:
         )
 
     def test_every_registered_strategy_has_a_fixed_result(self) -> None:
-        assert set(EXPECTED) == set(STRATEGIES)
+        assert set(EXPECTED) == set(REGRESSION_STRATEGIES)
 
     @staticmethod
     def _run(name: str) -> BacktestResult:
