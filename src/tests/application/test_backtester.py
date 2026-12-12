@@ -546,6 +546,14 @@ class TestBacktester:
         assert result.buy_and_hold_equity == pytest.approx(980)
         assert result.final_equity == 1000
 
+    def test_aligns_the_curve_times_with_both_equity_curves(self) -> None:
+        result = self._run({1: Operation.BUY, 3: Operation.SELL}, NO_FEES)
+
+        # Un instante por punto: desde la vela de la primera decisión hasta la última
+        assert result.curve_times == tuple(hour(index) for index in range(6))
+        assert len(result.curve_times) == len(result.equity_curve)
+        assert len(result.curve_times) == len(result.buy_and_hold_curve)
+
     @staticmethod
     def _run(
         orders: dict[int, Operation],
