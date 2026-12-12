@@ -21,7 +21,7 @@ Por qué esta unidad: lo que se descuenta en pruebas múltiples es cuántas idea
 
 ## Registro
 
-Estado: **documentada** (la cifra está en un doc o en una issue) o **aproximado** (se sabe que se hizo, pero no hay cifras o faltan parámetros). Caja 10.000 USDT en todo lo documentado. Todas las ejecuciones son spot de Binance, ejecución a la apertura siguiente.
+Estado: **documentada** (la ejecución de esa celda, activo y tramo, tiene cifra o resultado explícito en un doc o en una issue; si solo hay cifra en algunos tramos, se dice) o **aproximado** (se deduce o se sabe que se hizo, pero no hay cifra o resultado explícito de esa celda, o faltan parámetros). Caja 10.000 USDT: declarada para Ichimoku (#29, #30) y para #43; para las estrategias secundarias de #30 no consta. Todas las ejecuciones son spot de Binance, ejecución a la apertura siguiente.
 
 Tramos diarios: **BTC-A** = BTC 2017-09 → 2020-02, **BTC-B** = BTC 2020-03 → 2026-11, **ETH-A** = ETH 2017-09 → 2020-02, **ETH-B** = ETH 2020-03 → 2026-11.
 
@@ -32,11 +32,11 @@ Tramos diarios: **BTC-A** = BTC 2017-09 → 2020-02, **BTC-B** = BTC 2020-03 →
 | V01 | `ichimoku` clásico (9/26/52), sin ADX ni trailing | Largos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % | Documentada | Confirmada en tres tramos; no en ETH-A por 2019 (−8,6 % frente a −1,7 % de comprar y mantener). | [#29](https://github.com/Narfware/megamind/issues/29), [Validación de Ichimoku](backtesting.md#validación-de-ichimoku-diario-btc-y-eth) (2026-12-10) |
 | V01 | Igual | Largos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,2 % | Documentada | Misma conclusión: ETH-A falla por 2019 (−9,5 % frente a −1,7 %). | [#43](https://github.com/Narfware/megamind/issues/43), [Validación multi-horizonte](backtesting.md#validación-de-la-tendencia-multi-horizonte-btc-y-eth-diario) (2026-12-12) |
 | V02 | `ichimoku` con `--short`, financiación 0,0003 por vela | Largos y cortos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % | Documentada | Los cortos no aportan: fallan la condición 1 en tres tramos y la 2 en todos los evaluados. | [#30](https://github.com/Narfware/megamind/issues/30), comentario de resultado (2026-12-11) |
-| V03 | `ichimoku` con `--short`, financiación 0 | Largos y cortos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % | Documentada | Misma conclusión; la condición 1 falla en BTC-A, BTC-B y ETH-B. | [#30](https://github.com/Narfware/megamind/issues/30) |
-| V04 | `sma-cross` 10/30 | Largos | 1d | BTC-B y ETH-B | No declarada | Documentada (solo la cifra de ETH-B) | ETH-B: +1.458 %. Dato secundario de #30. | [#30](https://github.com/Narfware/megamind/issues/30) |
-| V05 | `sma-cross` 10/30 con `--short`, financiación 0,0003 | Largos y cortos | 1d | BTC-B y ETH-B | No declarada | Documentada (solo la cifra de ETH-B) | Los cortos empeoran: ETH-B +1.458 % → +155 %. | [#30](https://github.com/Narfware/megamind/issues/30) |
-| V06 | `donchian` 20/10 | Largos | 1d | BTC-B y ETH-B | No declarada | Documentada (solo la cifra de BTC-B) | BTC-B: +682 %. Dato secundario de #30. | [#30](https://github.com/Narfware/megamind/issues/30) |
-| V07 | `donchian` 20/10 con `--short`, financiación 0,0003 | Largos y cortos | 1d | BTC-B y ETH-B | No declarada | Documentada (solo la cifra de BTC-B) | Los cortos empeoran: BTC-B +682 % → +135 %. | [#30](https://github.com/Narfware/megamind/issues/30) |
+| V03 | `ichimoku` con `--short`, financiación 0 | Largos y cortos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % | Documentada | Misma conclusión; la condición 1 falla en BTC-A, BTC-B y ETH-B. ETH-A **aproximado**: #30 no dice su resultado con financiación 0. | [#30](https://github.com/Narfware/megamind/issues/30) |
+| V04 | `sma-cross` 10/30 | Largos | 1d | BTC-B y ETH-B | No declarada | Documentada en ETH-B; BTC-B aproximado | ETH-B: +1.458 %. Dato secundario de #30. | [#30](https://github.com/Narfware/megamind/issues/30) |
+| V05 | `sma-cross` 10/30 con `--short`, financiación 0,0003 | Largos y cortos | 1d | BTC-B y ETH-B | No declarada | Documentada en ETH-B; BTC-B aproximado | Los cortos empeoran: ETH-B +1.458 % → +155 %. | [#30](https://github.com/Narfware/megamind/issues/30) |
+| V06 | `donchian` 20/10 | Largos | 1d | BTC-B y ETH-B | No declarada | Documentada en BTC-B; ETH-B aproximado | BTC-B: +682 %. Dato secundario de #30. | [#30](https://github.com/Narfware/megamind/issues/30) |
+| V07 | `donchian` 20/10 con `--short`, financiación 0,0003 | Largos y cortos | 1d | BTC-B y ETH-B | No declarada | Documentada en BTC-B; ETH-B aproximado | Los cortos empeoran: BTC-B +682 % → +135 %. | [#30](https://github.com/Narfware/megamind/issues/30) |
 | V08 | `rsi` 14 con 30/70 | Largos | 1d | BTC-B y ETH-B | No declarada | **Aproximado** | Sin cifra propia. Se deduce de #30, que compara «con cortos» contra el largo solo; ver «Qué falta». | [#30](https://github.com/Narfware/megamind/issues/30) |
 | V09 | `rsi` 14 con 30/70 con `--short`, financiación 0,0003 | Largos y cortos | 1d | BTC-B y ETH-B | No declarada | Documentada | Termina en −100 % en BTC y en ETH: abre cortos en sobrecompra y la garantía se liquida. | [#30](https://github.com/Narfware/megamind/issues/30) |
 | V10 | `sma-100` (cierre contra media de 100) | Largos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % y 0,2 % | Documentada | Cumple las condiciones 1 y 2 en las 8 celdas (control del criterio de #43). | [#43](https://github.com/Narfware/megamind/issues/43), [Validación multi-horizonte](backtesting.md#validación-de-la-tendencia-multi-horizonte-btc-y-eth-diario) |
@@ -69,6 +69,8 @@ De estas pruebas hay referencias en la épica y en las issues, pero no tablas ni
 
 ### Qué falta para cerrar lo aproximado
 
+- **Criterio de «documentada».** Cuenta la celda (activo y tramo) con cifra o resultado explícito. De #30 solo constan las cifras de V04 y V05 en ETH-B, de V06 y V07 en BTC-B y el −100 % de V09 en BTC y ETH. Las otras celdas de V04 a V07 se deducen de «con cortos empeoran todas» y van como aproximadas.
+- **V03 en ETH-A.** #30 solo enumera los tramos donde falla la condición 1 con financiación 0 (BTC-A, BTC-B y ETH-B). Que ETH-A se ejecutó se infiere.
 - **V08 (`rsi` largo en 1d).** #30 solo cita las cifras de largo de `donchian` (BTC-B) y `sma-cross` (ETH-B). Que el largo de `rsi` se ejecutó se deduce de que #30 compara «con cortos» contra «largo solo», pero no hay cifra.
 - **Comisión de #30 en las estrategias secundarias.** El comentario de criterio fija 0,1 % solo para Ichimoku. No se dice la de `sma-cross`, `donchian` y `rsi`.
 - **A01 a A04.** Las ejecuciones de 1h y 4h no están en `docs/backtesting.md` ni en ninguna issue con cifras. Solo se conservan las frases citadas.
@@ -85,7 +87,7 @@ De estas pruebas hay referencias en la épica y en las issues, pero no tablas ni
 | 1h, BTC | 0 | sin cuenta (A03) | sin cuenta |
 | Sin marco o tramo documentado (ADX, ATR, tamaño, otros valores de stop) | 0 | sin cuenta (A06 a A08) | sin cuenta |
 
-- **Sobre BTC y ETH diario: 12 variantes documentadas, 13 con la aproximada.** Salen de 8 estrategias parametrizadas (`ichimoku`, `sma-cross`, `rsi`, `donchian`, `sma-100`, `trend-vote-fast`, `trend-vote`, `trend-vote-slow`) más las versiones con cortos de `ichimoku` (con dos financiaciones), `sma-cross`, `donchian` y `rsi`.
+- **Sobre BTC y ETH diario: 12 variantes documentadas, 13 con la aproximada.** Son 7 en largo (V01, V04, V06, V10 a V13) y 5 con cortos (V02, V03, V05, V07, V09). La aproximada es V08 (`rsi` en largo). Las 8 estrategias parametrizadas son `ichimoku`, `sma-cross`, `rsi`, `donchian`, `sma-100` y las tres `trend-vote`.
 - **Total de variantes: al menos 21 (13 en 1d y 8 en 4h) más las no cuantificables.** Es una cota inferior. Las pruebas de 1h, ADX, ATR, tamaño y los valores de stop fijo no se pueden contar. El número real es mayor.
 - **Con cuántas se eligió Ichimoku diario.** #29 dice que se eligió «entre varias estrategias, variantes y timeframes probados sobre BTC 2020-2026». Esa cuenta no se puede reconstruir y es la que importa para descontar su resultado en BTC-B.
 
@@ -94,14 +96,15 @@ De estas pruebas hay referencias en la épica y en las issues, pero no tablas ni
 | Origen | Ejecuciones | Estado |
 | --- | --- | --- |
 | #29: V01 con 0,1 % en 4 tramos | 4 | Documentada |
-| #30: V02 y V03 en 4 tramos | 8 | Documentada |
-| #30: V05, V07 y V09 en BTC-B y ETH-B | 6 | Documentada |
+| #30: V02 en 4 tramos y V03 en BTC-A, BTC-B y ETH-B | 7 | Documentada |
+| #30: V04 y V05 en ETH-B, V06 y V07 en BTC-B, V09 en BTC-B y ETH-B | 6 | Documentada |
 | #43: 5 estrategias (V01, V10 a V13) × 2 comisiones × 4 tramos | 40 | Documentada (cuatro repiten las de #29) |
-| **Total documentado** | **58** (**54** configuraciones distintas) | |
-| #30: V04, V06 y V08 en BTC-B y ETH-B | 6 | Aproximado (se deducen; solo hay dos cifras) |
+| **Total documentado** | **57** (**53** configuraciones distintas) | |
+| #30: V04 y V05 en BTC-B, V06 y V07 en ETH-B, V08 en BTC-B y ETH-B | 6 | Aproximado (se deducen de «con cortos empeoran todas» y de comparar contra el largo solo) |
+| #30: V03 en ETH-A | 1 | Aproximado (inferida) |
 | A01 a A04 (4h y 1h) | ≥ 8 | Aproximado |
 
-Las ejecuciones de V01 con 0,1 % en #29 y en #43 son la misma configuración; sus cifras difieren en décimas (por ejemplo, ETH-A: +106,4 % en #29 y +106,3 % en #43). Se cuentan dos veces como ejecuciones y una como configuración.
+Las ejecuciones de V01 con 0,1 % en #29 y en #43 son la misma configuración; sus cifras difieren en décimas (por ejemplo, ETH-A: +106,4 % en `docs/backtesting.md` (sección de #29) y +106,3 % en la de #43). Se cuentan dos veces como ejecuciones y una como configuración.
 
 No se calculó el Deflated Sharpe: sus fórmulas aún no están contrastadas con el original (`docs/investigacion-tendencia-volatilidad.md`, sección 2.3). Con este registro ya se puede fijar N cuando se haga, pero N bruto sobreestima la búsqueda efectiva porque las variantes están muy correlacionadas (misma tendencia, mismos datos).
 
