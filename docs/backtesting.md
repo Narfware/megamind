@@ -191,6 +191,17 @@ Los años parciales (los extremos de cada tramo) no cuentan para el criterio. «
 
 No hay evidencia de que votar entre horizontes mejore a una sola media de 100 días en estos datos. La etapa 2 (dimensionado por volatilidad, exposición variable) **queda sin respaldo y se aplaza**: el documento de diseño la condicionaba a que la etapa 1 aguantara, y no aguantó con el criterio fijado. Lo razonable es reservar un tramo sin tocar antes de seguir probando variantes, y contar cuántas se han probado.
 
+## Datos reservados (corte 2026-12-01)
+
+Las velas con apertura desde el 1 de diciembre de 2026 (00:00 UTC) están **reservadas**: el backtest no las usa salvo que se pida con `--include-reserved`.
+
+- **Por qué.** Los datos que ya tenemos están contaminados: casi todos los análisis han mirado 2025 y 2026, así que ningún resultado sobre ellos es fuera de muestra de verdad. Los datos posteriores al corte son la única reserva limpia, y el corte protege lo que se descargue a partir de ahora.
+- **Sin el flag**, el CLI descarta esas velas antes de aplicar `--from/--to` y `--split`, y avisa por stderr de cuántas descarta. Si el CSV no tiene velas posteriores al corte, no avisa.
+- **Con `--include-reserved`** usa todas y el informe empieza con una línea `Incluye datos reservados (...)`.
+- **`--from` dentro de lo reservado** (en o después del corte) da error de uso sin el flag. Un rango que empieza antes del corte y acaba después se recorta en el corte, con el aviso.
+- La fecha vive en una única constante, `RESERVED_FROM` en `apps/backtest.py`.
+- Usar datos reservados para validar una estrategia es una decisión aparte, que se discute antes de hacerla.
+
 ## Lanzarlo
 
 ```bash

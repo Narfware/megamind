@@ -23,6 +23,9 @@ from megamind.infrastructure.csv_candle_source import CsvCandleSource
 SEGMENT_ERRORS = (SegmentTooShort, ValueError)
 DEFAULT_ADX_PERIOD = 14
 DEFAULT_ATR_PERIOD = 14
+# Fecha de corte del proyecto: las velas con apertura desde aquí están reservadas
+# y no se usan salvo --include-reserved (ver docs/backtesting.md).
+RESERVED_FROM = datetime(2026, 12, 1)
 
 
 def main(argv: list[str]) -> int:
@@ -34,6 +37,11 @@ def main(argv: list[str]) -> int:
         parser.error("--atr-period requiere --trailing-atr")
     if _is_reversed(args.start, args.end):
         parser.error("--from debe ser anterior a --to")
+    if _starts_in_reserved(args.start) and not args.include_reserved:
+        parser.error(
+            f"--from {args.start:%Y-%m-%d} cae en datos reservados (desde "
+            f"{RESERVED_FROM:%Y-%m-%d}): usa --include-reserved para incluirlos"
+        )
     if args.by_year and args.split is not None:
         parser.error("--by-year no se combina con --split")
     if args.funding_rate is not None and not args.short:
@@ -51,7 +59,10 @@ def main(argv: list[str]) -> int:
     except ValueError as error:
         parser.error(str(error))
     chosen = [_labeled(name, args) for name in args.strategy]
-    candles = CsvCandleSource(args.csv).load().between(args.start, args.end)
+    usable = _usable_candles(CsvCandleSource(args.csv).load(), args.include_reserved)
+    candles = usable.between(args.start, args.end)
+    if args.include_reserved:
+        print(_included_reserved_line(candles))
     if args.split is None:
         return _print_backtests(chosen, candles, config, args.by_year)
     return _print_out_of_sample(chosen, candles, config, args.split)
@@ -192,6 +203,45 @@ def _is_reversed(start: datetime | None, end: datetime | None) -> bool:
     return start >= end
 
 
+def _starts_in_reserved(start: datetime | None) -> bool:
+    if start is None:
+        return False
+    return start >= RESERVED_FROM
+
+
+def _usable_candles(candles: Candles, include_reserved: bool) -> Candles:
+    if include_reserved:
+        return candles
+    usable = candles.between(None, RESERVED_FROM)
+    _warn_discarded(len(candles) - len(usable))
+    return usable
+
+
+def _warn_discarded(count: int) -> None:
+    if count == 0:
+        return
+    print(
+        "Aviso: datos reservados descartados (apertura desde "
+        f"{RESERVED_FROM:%Y-%m-%d}): {_velas(count)}. "
+        "Usa --include-reserved para incluirlos",
+        file=sys.stderr,
+    )
+
+
+def _included_reserved_line(candles: Candles) -> str:
+    reserved = len(candles.between(RESERVED_FROM, None))
+    return (
+        f"Incluye datos reservados (apertura desde {RESERVED_FROM:%Y-%m-%d}): "
+        f"{_velas(reserved)}"
+    )
+
+
+def _velas(count: int) -> str:
+    if count == 1:
+        return "1 vela"
+    return f"{count} velas"
+
+
 def _trailing_atr(args: argparse.Namespace) -> TrailingAtr | None:
     if args.trailing_atr is None:
         return None
@@ -306,6 +356,11 @@ def _parser() -> argparse.ArgumentParser:
         "--adx-period",
         type=_positive_int,
         help="Periodo del ADX para --adx-min (14 por defecto)",
+    )
+    parser.add_argument(
+        "--include-reserved",
+        action="store_true",
+        help=f"Incluye las velas reservadas (apertura desde {RESERVED_FROM:%Y-%m-%d})",
     )
     parser.add_argument(
         "--from", dest="start", type=utc_day, help="Incluido, UTC (AAAA-MM-DD)"
