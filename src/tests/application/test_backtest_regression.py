@@ -28,6 +28,7 @@ EXPECTED: dict[str, tuple[float, int]] = {
     "donchian": (17676.93, 4),
     "ichimoku": (17119.77, 3),
     "rsi": (12216.00, 1),
+    "sma-100": (14722.98, 4),
     "sma-cross": (18669.68, 4),
 }
 
