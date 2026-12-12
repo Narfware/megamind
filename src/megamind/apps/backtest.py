@@ -149,7 +149,25 @@ def _metrics(result: BacktestResult, with_sides: bool) -> list[str]:
         f"Máxima caída (comprar y mantener): {result.buy_and_hold_max_drawdown():.2%}",
         _operations_line(result, with_sides),
         f"Aciertos:           {result.win_rate():.0%}",
+        f"{'Sharpe:':<20}{_sharpe_text(result.sharpe_ratio(), result)}",
+        "Sharpe (comprar y mantener): "
+        f"{_sharpe_text(result.buy_and_hold_sharpe_ratio(), result)}",
+        f"Media por operación: {_percent_text(result.average_return_per_trade(), '+')}",
+        "Coste medio por operación: "
+        f"{_percent_text(result.average_fees_per_trade(), '')}",
     ]
+
+
+def _sharpe_text(sharpe: float | None, result: BacktestResult) -> str:
+    if sharpe is None:
+        return "no disponible"
+    return f"{sharpe:.2f} (error estándar ≈ {result.sharpe_standard_error():.2f})"
+
+
+def _percent_text(value: float | None, sign: str) -> str:
+    if value is None:
+        return "no disponible"
+    return f"{value:{sign}.2%}"
 
 
 def _operations_line(result: BacktestResult, with_sides: bool) -> str:
