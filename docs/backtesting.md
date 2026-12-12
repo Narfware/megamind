@@ -204,6 +204,93 @@ Las velas con apertura desde el 1 de diciembre de 2026 (00:00 UTC) están **rese
 - La fecha vive en una única constante, `RESERVED_FROM` en `apps/backtest.py`.
 - Usar datos reservados para validar una estrategia es una decisión aparte, que se discute antes de hacerla.
 
+## Validación de los candidatos congelados en activos no vistos (BNB, SOL, XRP y LTC)
+
+Resultado de la issue #51. Los candidatos se congelaron con los parámetros de BTC y ETH y se ejecutaron sin ajustar nada sobre cuatro activos que no se usaron para elegirlos: `ichimoku` (9/26/52), `sma-100`, `trend-vote-fast` (10/30/60/120), `trend-vote` (20/50/100/200) y `trend-vote-slow` (30/75/150/300). Velas diarias de `data-api.binance.vision`, una ejecución continua por activo desde el primer dato hasta 2026-11-30 (el corte de datos reservados deja fuera lo posterior), solo largos, caja 10.000 USDT, comisión 0,1 % y 0,2 % por lado, `--by-year`. Los cuatro históricos se descargaron sin huecos. La fecha de inicio de cada par es la de su primera vela disponible: el descargador rechaza un rango que empieza antes del listado y su mensaje de error da esa fecha, así que no se miró ningún dato de rendimiento para elegirla.
+
+| Activo | Rango | 
+| --- | --- |
+| BNB/USDT | 2017-11-06 → 2026-11-30 (3.312 velas) |
+| SOL/USDT | 2020-08-11 → 2026-11-30 (2.303 velas) |
+| XRP/USDT | 2018-05-04 → 2026-11-30 (3.133 velas) |
+| LTC/USDT | 2017-12-13 → 2026-11-30 (3.275 velas) |
+
+**Criterio fijado antes de descargar o ejecutar nada** (comentario en la issue #51): una celda es candidato × activo × comisión (8 por candidato). Una celda cumple si (1) su caída máxima es menor que la de comprar y mantener y (2) en cada año completo en que comprar y mantener pierde, el candidato gana o pierde menos. Un candidato «aguanta» solo si cumple en las 8 celdas. «Aguanta» significaría «no refutada», no «validada».
+
+**Comisión 0,1 % por lado**
+
+| Activo | Candidato | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe (± error est.) | Oper. | Media por oper. | Coste medio por oper. | Años completos en que C&M pierde y el candidato no gana ni pierde menos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BNB | `trend-vote-fast` | +3303,6 % | +5390,0 % | 69,7 % | 76,1 % | 0,92 (± 0,34) | 144 | +9,4 % | 0,21 % | — |
+|  | `trend-vote` | +7054,6 % | +4150,2 % | 74,3 % | 76,1 % | 1,07 (± 0,34) | 98 | +15,1 % | 0,22 % | — |
+|  | **`trend-vote-slow`** | +4497,0 % | +4722,4 % | 77,3 % **✗** | 76,1 % | 1,01 (± 0,35) | 68 | +26,3 % | 0,23 % | — |
+|  | **`sma-100`** | +5477,9 % | +6051,2 % | 77,3 % **✗** | 76,1 % | 1,00 (± 0,34) | 70 | +20,7 % | 0,22 % | 2022: −52,5 % frente a −51,8 % |
+|  | `ichimoku` | +9618,2 % | +4186,6 % | 67,7 % | 76,1 % | 1,10 (± 0,34) | 32 | +46,7 % | 0,25 % | — |
+| SOL | `trend-vote-fast` | +20983,0 % | +4262,9 % | 72,4 % | 96,3 % | 1,47 (± 0,41) | 95 | +25,2 % | 0,23 % | — |
+|  | `trend-vote` | +1364,2 % | +433,1 % | 72,8 % | 96,3 % | 0,98 (± 0,42) | 75 | +12,8 % | 0,21 % | — |
+|  | `trend-vote-slow` | +508,8 % | +71,6 % | 75,4 % | 96,3 % | 0,81 (± 0,43) | 61 | +13,9 % | 0,21 % | — |
+|  | `sma-100` | +2389,8 % | +3328,9 % | 85,1 % | 96,3 % | 1,06 (± 0,41) | 56 | +27,9 % | 0,23 % | — |
+|  | `ichimoku` | +8193,0 % | +4139,3 % | 78,0 % | 96,3 % | 1,31 (± 0,41) | 21 | +84,7 % | 0,28 % | — |
+| XRP | **`trend-vote-fast`** | +4,8 % | +180,7 % | 88,2 % **✗** | 83,2 % | 0,38 (± 0,35) | 144 | +2,8 % | 0,20 % | 2025: −29,2 % frente a −11,6 % |
+|  | **`trend-vote`** | −67,8 % | +95,1 % | 91,9 % **✗** | 83,2 % | 0,17 (± 0,35) | 109 | +1,2 % | 0,20 % | 2025: −35,5 % frente a −11,6 % |
+|  | **`trend-vote-slow`** | +141,6 % | +203,1 % | 78,8 % | 83,2 % | 0,53 (± 0,36) | 82 | +4,1 % | 0,20 % | 2025: −14,1 % frente a −11,6 % |
+|  | **`sma-100`** | −76,2 % | +216,8 % | 92,3 % **✗** | 83,2 % | 0,11 (± 0,35) | 82 | +1,1 % | 0,20 % | 2025: −24,5 % frente a −11,6 % |
+|  | **`ichimoku`** | +15,7 % | +111,8 % | 83,8 % **✗** | 83,2 % | 0,35 (± 0,35) | 44 | +6,3 % | 0,21 % | 2025: −17,8 % frente a −11,6 % |
+| LTC | **`trend-vote-fast`** | −14,6 % | −63,0 % | 92,2 % **✗** | 89,7 % | 0,30 (± 0,34) | 150 | +1,7 % | 0,20 % | 2025: −42,5 % frente a −25,6 % |
+|  | **`trend-vote`** | +87,1 % | −46,1 % | 84,5 % | 89,7 % | 0,44 (± 0,34) | 102 | +3,1 % | 0,20 % | 2025: −28,1 % frente a −25,6 % |
+|  | `trend-vote-slow` | +5,5 % | −26,6 % | 87,2 % | 89,7 % | 0,35 (± 0,35) | 78 | +2,7 % | 0,20 % | — |
+|  | **`sma-100`** | −12,8 % | −73,2 % | 90,9 % **✗** | 89,7 % | 0,28 (± 0,34) | 70 | +2,8 % | 0,20 % | 2025: −25,6 % frente a −25,6 % |
+|  | **`ichimoku`** | +36,5 % | −78,3 % | 92,1 % **✗** | 89,7 % | 0,37 (± 0,34) | 37 | +5,5 % | 0,21 % | 2025: −54,5 % frente a −25,6 % |
+
+**Comisión 0,2 % por lado**
+
+| Activo | Candidato | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe (± error est.) | Oper. | Media por oper. | Coste medio por oper. | Años completos en que C&M pierde y el candidato no gana ni pierde menos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BNB | **`trend-vote-fast`** | +2450,8 % | +5379,0 % | 71,7 % | 76,1 % | 0,87 (± 0,34) | 144 | +9,2 % | 0,42 % | 2022: −52,2 % frente a −51,8 % |
+|  | **`trend-vote`** | +5779,4 % | +4141,7 % | 76,3 % **✗** | 76,1 % | 1,03 (± 0,34) | 98 | +14,9 % | 0,43 % | — |
+|  | **`trend-vote-slow`** | +3911,7 % | +4712,8 % | 78,5 % **✗** | 76,1 % | 0,98 (± 0,35) | 68 | +26,1 % | 0,45 % | — |
+|  | **`sma-100`** | +4748,2 % | +6038,9 % | 78,5 % **✗** | 76,1 % | 0,98 (± 0,34) | 70 | +20,4 % | 0,44 % | 2022: −54,3 % frente a −51,8 % |
+|  | `ichimoku` | +9014,9 % | +4178,0 % | 68,5 % | 76,1 % | 1,09 (± 0,34) | 32 | +46,4 % | 0,49 % | — |
+| SOL | `trend-vote-fast` | +17329,8 % | +4254,2 % | 73,3 % | 96,3 % | 1,43 (± 0,41) | 95 | +25,0 % | 0,45 % | — |
+|  | `trend-vote` | +1160,0 % | +432,0 % | 75,0 % | 96,3 % | 0,95 (± 0,42) | 75 | +12,6 % | 0,43 % | — |
+|  | `trend-vote-slow` | +438,7 % | +71,3 % | 76,8 % | 96,3 % | 0,78 (± 0,43) | 61 | +13,7 % | 0,43 % | — |
+|  | `sma-100` | +2125,6 % | +3322,0 % | 85,6 % | 96,3 % | 1,03 (± 0,41) | 56 | +27,7 % | 0,46 % | — |
+|  | `ichimoku` | +7851,4 % | +4130,9 % | 78,3 % | 96,3 % | 1,30 (± 0,41) | 21 | +84,3 % | 0,57 % | — |
+| XRP | **`trend-vote-fast`** | −21,4 % | +180,1 % | 89,6 % **✗** | 83,2 % | 0,33 (± 0,35) | 144 | +2,6 % | 0,41 % | 2025: −31,9 % frente a −11,6 % |
+|  | **`trend-vote`** | −74,1 % | +94,7 % | 92,7 % **✗** | 83,2 % | 0,13 (± 0,35) | 109 | +1,0 % | 0,40 % | 2025: −37,5 % frente a −11,6 % |
+|  | **`trend-vote-slow`** | +105,0 % | +202,4 % | 80,4 % | 83,2 % | 0,50 (± 0,36) | 82 | +3,9 % | 0,41 % | 2025: −15,3 % frente a −11,6 % |
+|  | **`sma-100`** | −79,8 % | +216,2 % | 93,3 % **✗** | 83,2 % | 0,08 (± 0,35) | 82 | +0,9 % | 0,40 % | 2025: −26,4 % frente a −11,6 % |
+|  | **`ichimoku`** | +6,0 % | +111,3 % | 84,3 % **✗** | 83,2 % | 0,33 (± 0,35) | 44 | +6,1 % | 0,41 % | 2025: −18,8 % frente a −11,6 % |
+| LTC | **`trend-vote-fast`** | −36,8 % | −63,1 % | 93,7 % **✗** | 89,7 % | 0,25 (± 0,34) | 150 | +1,5 % | 0,40 % | 2022: −52,9 % frente a −52,1 %; 2025: −44,9 % frente a −25,6 % |
+|  | **`trend-vote`** | +52,5 % | −46,3 % | 86,6 % | 89,7 % | 0,41 (± 0,34) | 102 | +2,9 % | 0,41 % | 2025: −30,3 % frente a −25,6 % |
+|  | `trend-vote-slow` | −9,8 % | −26,7 % | 88,2 % | 89,7 % | 0,32 (± 0,35) | 78 | +2,5 % | 0,41 % | — |
+|  | **`sma-100`** | −24,2 % | −73,3 % | 91,6 % **✗** | 89,7 % | 0,26 (± 0,34) | 70 | +2,6 % | 0,41 % | 2025: −27,4 % frente a −25,6 % |
+|  | **`ichimoku`** | +26,8 % | −78,3 % | 92,5 % **✗** | 89,7 % | 0,36 (± 0,34) | 37 | +5,2 % | 0,41 % | 2025: −55,1 % frente a −25,6 % |
+
+Los años parciales (el primero de cada activo y 2026) no cuentan. «C&M» parte de la primera decisión de cada candidato, así que su cifra varía entre filas del mismo activo (calentamiento de 78 a 300 velas). Las filas en negrita incumplen alguna condición; **✗** marca la caída máxima que no es menor que la de comprar y mantener.
+
+### Qué se concluye
+
+- **Ningún candidato aguanta.** Celdas que cumplen las dos condiciones, de 8: `ichimoku` 4, `trend-vote-slow` 4, `trend-vote` 3, `trend-vote-fast` 3 y `sma-100` 2.
+- **`sma-100` no se traslada.** Cumplía las 8 celdas en BTC y ETH y aquí solo cumple en SOL (2 celdas). Es el resultado que cabía esperar si su éxito en BTC y ETH se debía a la elección de datos y no a una propiedad general.
+- **Resultado por activo.** SOL: los cinco candidatos cumplen en las dos comisiones, pero comprar y mantener cae un 96,3 % y los candidatos caen entre 72 % y 86 %: «menos malo» no es «protegido». XRP: ningún candidato cumple en ninguna celda (la caída máxima es mayor o parecida a la de comprar y mantener en casi todas y 2025 falla en todas las comisiones). LTC: solo `trend-vote-slow` cumple, en las dos comisiones; en el resto falla 2025 o la caída máxima. BNB: depende de la variante (`ichimoku` cumple en las dos comisiones; `trend-vote` y `trend-vote-fast` solo con 0,1 %; `sma-100` y `trend-vote-slow` no cumplen la caída máxima).
+- **La caída máxima sigue siendo grande.** En las 40 celdas va del 68 % al 94 %. Que sea menor que la de comprar y mantener (cuando lo es) no la hace pequeña.
+- **La rentabilidad no sigue un patrón.** En SOL todos ganan más que comprar y mantener salvo `sma-100`; en XRP `trend-vote`, `trend-vote-fast` y `sma-100` pierden dinero o ganan mucho menos; en LTC varios pierden un poco o ganan algo, pero comprar y mantener pierde entre el 27 % y el 78 %.
+- **Duplicar la comisión** cambia algunos veredictos en el límite (por ejemplo `trend-vote` en BNB pasa de 74,3 % a 76,3 % de caída máxima frente al 76,1 % de comprar y mantener).
+
+### Qué no se puede concluir
+
+- **Los activos no son independientes de BTC y ETH** ni entre sí: el mercado cripto se mueve en bloque. Que XRP y LTC fallen no prueba que BTC y ETH fueran casualidad, ni al revés.
+- **Error estándar alto** (Sharpe ± 0,34-0,43 según el activo) y entre 21 y 150 operaciones por celda: diferencias pequeñas no se distinguen del azar.
+- **Un criterio estricto sobre ocho celdas** hace que un solo año (por ejemplo 2025 en XRP y LTC) decida el veredicto. Se aplicó tal cual se fijó.
+- **SOL empieza en 2020-08** y su historial es corto y dominado por una gran subida; sus 10 celdas cumplen, comparadas con una caída de comprar y mantener del 96,3 %.
+- **Spot y comisión simulada.** Sin deslizamiento ni otros costes reales. La tarifa real de la cuenta del usuario sigue sin confirmar.
+- **No se calculó el Deflated Sharpe.** Las variantes de esta validación están en el [registro](registro-variantes.md).
+
+### Siguiente paso
+
+Ninguno de los cinco candidatos congelados queda respaldado por activos no vistos. Si se diseña una candidata nueva, debe partir de una hipótesis propia, con criterio escrito antes de ejecutar, y compararse contra los candidatos de esta tabla en estos mismos activos sin ajustar parámetros.
+
 ## Lanzarlo
 
 ```bash
