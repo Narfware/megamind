@@ -94,7 +94,7 @@ class Simulation:
         if invested == 0:
             return
         self._trade = OpenTrade(
-            Entry(side, candle.timestamp, candle.open, invested),
+            Entry(side, candle.timestamp, candle.open, invested, self._config.fee_rate),
             self._new_stop(side, candle.open, atr),
         )
         # La apertura ocurre a ese precio: su extremo también puede tocar el stop

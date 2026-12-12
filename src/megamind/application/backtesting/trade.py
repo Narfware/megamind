@@ -21,6 +21,7 @@ class Trade:
     entry_price: float
     exit_price: float
     return_rate: float  # Neto de comisiones, sobre el capital invertido
+    fees: float  # Comisiones de entrada y salida, sobre el capital invertido
     exit_reason: ExitReason
 
     def is_winner(self) -> bool:

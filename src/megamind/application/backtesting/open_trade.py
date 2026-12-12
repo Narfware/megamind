@@ -20,6 +20,7 @@ class Entry:
     time: datetime
     price: float
     invested: float
+    fee_rate: float
 
 
 class OpenTrade:
@@ -51,5 +52,16 @@ class OpenTrade:
             entry_price=self._entry.price,
             exit_price=price,
             return_rate=proceeds / self._entry.invested - 1,
+            fees=self._fees_share(price),
             exit_reason=reason,
         )
+
+    def _fees_share(self, exit_price: float) -> float:
+        """Entrada (fee sobre lo invertido) más salida (fee sobre el valor de cierre).
+
+        El valor de cierre de las unidades es `invested * (1 - fee) * salida / entrada`,
+        porque la entrada descuenta la comisión de las unidades. Ver `Portfolio`.
+        """
+        fee = self._entry.fee_rate
+        exit_value_share = (1 - fee) * exit_price / self._entry.price
+        return fee + fee * exit_value_share
