@@ -275,6 +275,21 @@ class TestLiquidation:
         assert result.final_equity == 0
         assert result.equity_curve == pytest.approx((1000, 1000, 0))
 
+    def test_a_short_liquidated_on_its_entry_candle_closes_at_the_liquidation_price(
+        self,
+    ) -> None:
+        # Entra a la apertura de la vela 1 (100) con 10 unidades. Esa misma vela sube a
+        # 205: la liquidación (200) ya se toca al abrir, así que sale allí y no en la
+        # vela siguiente
+        result = run_ohlc({1: Operation.SELL}, [FLAT, (100, 205, 99, 102), FLAT])
+
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.LIQUIDATION
+        assert (trade.entry_price, trade.exit_price) == pytest.approx((100, 200))
+        assert trade.return_rate == pytest.approx(-1)
+        assert result.final_equity == 0
+        assert result.equity_curve == pytest.approx((1000, 0, 0))
+
     def test_a_gap_above_the_liquidation_price_closes_at_the_open(self) -> None:
         result = run_ohlc({1: Operation.SELL}, [FLAT, FLAT, (210, 215, 205, 212)])
 
@@ -493,6 +508,30 @@ class TestShortTrailingStop:
         assert trade.exit_price == pytest.approx(103)
         assert result.final_equity == pytest.approx(970)
 
+    def test_a_short_has_no_stop_while_the_atr_is_not_available(self) -> None:
+        # Periodo 3: el primer ATR llega en la vela de decisión 3, así que las
+        # decisiones 0 a 2 no tienen stop. El corto entra a 100 en la vela 1. La vela 2
+        # sube a 150 y ningún stop la cierra (con cualquier stop de unos pocos % habría
+        # saltado). El ATR de la vela 4 es (21 + 42 + 21) / 3 = 28, y el stop queda en
+        # 99 + 2 * 28 = 155: la vela 4 llega a 130 y no lo toca
+        result = run_ohlc(
+            {1: Operation.SELL},
+            [
+                (100, 101, 99, 100),
+                (100, 120, 99, 110),
+                (110, 150, 108, 140),
+                (140, 141, 120, 125),
+                (125, 130, 118, 120),
+            ],
+            short_config(trailing_atr=TrailingAtr(multiplier=2, period=3)),
+        )
+
+        [trade] = result.trades
+        assert trade.exit_reason is ExitReason.END_OF_DATA
+        assert trade.exit_price == pytest.approx(120)
+        assert result.final_equity == pytest.approx(800)
+        assert result.equity_curve == pytest.approx((1000, 900, 600, 750, 800))
+
 
 class TestReentryAfterAShortExit:
     def test_does_not_sell_again_while_the_strategy_keeps_saying_sell_after_a_stop(
@@ -561,3 +600,45 @@ class TestReentryAfterAShortExit:
 
         assert len(result.trades) == 1
         assert result.final_equity == 0
+
+
+class TestSideChangeWithFunding:
+    def test_a_buy_charges_funding_before_closing_a_short_and_opens_a_long(
+        self,
+    ) -> None:
+        config = BacktestConfig(
+            initial_cash=1000,
+            fee_rate=0,
+            stop_loss_rate=None,
+            position_fraction=1.0,
+            trailing_atr=None,
+            allow_short=True,
+            funding_rate=0.01,
+        )
+
+        # Vende en corto a 100 (vela 1): 10 unidades. La vela 2 abre a 90 con el corto
+        # abierto y paga 0,01 * 10 * 90 = 9. La vela 3 abre a 80: antes de que el BUY
+        # cierre el corto, paga 0,01 * 10 * 80 = 8. Caja del corto al cerrar a 80:
+        # 1000 - 17 + 10 * (100 - 80) = 1183. Con esos 1183 compra a 80 (14,7875
+        # unidades) y la vela 4 cierra a 100: 14,7875 * 100 = 1478,75
+        result = run(
+            {1: Operation.SELL, 3: Operation.BUY},
+            [(100, 100), (100, 100), (90, 90), (80, 80), (100, 100)],
+            config,
+        )
+
+        short_trade, long_trade = result.trades
+        assert short_trade.side is Side.SHORT
+        assert short_trade.exit_reason is ExitReason.SIGNAL
+        assert (short_trade.entry_price, short_trade.exit_price) == pytest.approx(
+            (100, 80)
+        )
+        assert short_trade.return_rate == pytest.approx(0.183)
+        assert long_trade.side is Side.LONG
+        assert long_trade.exit_reason is ExitReason.END_OF_DATA
+        assert (long_trade.entry_price, long_trade.exit_price) == pytest.approx(
+            (80, 100)
+        )
+        assert long_trade.return_rate == pytest.approx(0.25)
+        assert result.final_equity == pytest.approx(1478.75)
+        assert result.equity_curve == pytest.approx((1000, 1000, 1091, 1183, 1478.75))
