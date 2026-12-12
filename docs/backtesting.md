@@ -206,7 +206,7 @@ Las velas con apertura desde el 1 de diciembre de 2026 (00:00 UTC) están **rese
 
 ## Validación de los candidatos congelados en activos no vistos (BNB, SOL, XRP y LTC)
 
-Resultado de la issue #51. Los candidatos se congelaron con los parámetros de BTC y ETH y se ejecutaron sin ajustar nada sobre cuatro activos que no se usaron para elegirlos: `ichimoku` (9/26/52), `sma-100`, `trend-vote-fast` (10/30/60/120), `trend-vote` (20/50/100/200) y `trend-vote-slow` (30/75/150/300). Velas diarias de `data-api.binance.vision`, una ejecución continua por activo desde el primer dato hasta 2026-11-30 (el corte de datos reservados deja fuera lo posterior), solo largos, caja 10.000 USDT, comisión 0,1 % y 0,2 % por lado, `--by-year`. Los cuatro históricos se descargaron sin huecos, empezando en la primera vela disponible de cada par.
+Resultado de la issue #51. Los candidatos se congelaron con los parámetros de BTC y ETH y se ejecutaron sin ajustar nada sobre cuatro activos que no se usaron para elegirlos: `ichimoku` (9/26/52), `sma-100`, `trend-vote-fast` (10/30/60/120), `trend-vote` (20/50/100/200) y `trend-vote-slow` (30/75/150/300). Velas diarias de `data-api.binance.vision`, una ejecución continua por activo desde el primer dato hasta 2026-11-30 (el corte de datos reservados deja fuera lo posterior), solo largos, caja 10.000 USDT, comisión 0,1 % y 0,2 % por lado, `--by-year`. Los cuatro históricos se descargaron sin huecos. La fecha de inicio de cada par es la de su primera vela disponible: el descargador rechaza un rango que empieza antes del listado y su mensaje de error da esa fecha, así que no se miró ningún dato de rendimiento para elegirla.
 
 | Activo | Rango | 
 | --- | --- |
@@ -281,9 +281,9 @@ Los años parciales (el primero de cada activo y 2026) no cuentan. «C&M» parte
 ### Qué no se puede concluir
 
 - **Los activos no son independientes de BTC y ETH** ni entre sí: el mercado cripto se mueve en bloque. Que XRP y LTC fallen no prueba que BTC y ETH fueran casualidad, ni al revés.
-- **Error estándar alto** (Sharpe ± 0,3-0,6 según el activo y los años) y entre 21 y 150 operaciones por celda: diferencias pequeñas no se distinguen del azar.
+- **Error estándar alto** (Sharpe ± 0,34-0,43 según el activo) y entre 21 y 150 operaciones por celda: diferencias pequeñas no se distinguen del azar.
 - **Un criterio estricto sobre ocho celdas** hace que un solo año (por ejemplo 2025 en XRP y LTC) decida el veredicto. Se aplicó tal cual se fijó.
-- **SOL empieza en 2020-08** y su historial es corto y dominado por una gran subida; sus 2 celdas «cumplen» comparadas con una caída del 96,3 %.
+- **SOL empieza en 2020-08** y su historial es corto y dominado por una gran subida; sus 10 celdas cumplen, comparadas con una caída de comprar y mantener del 96,3 %.
 - **Spot y comisión simulada.** Sin deslizamiento ni otros costes reales. La tarifa real de la cuenta del usuario sigue sin confirmar.
 - **No se calculó el Deflated Sharpe.** Las variantes de esta validación están en el [registro](registro-variantes.md).
 
