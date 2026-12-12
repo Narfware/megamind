@@ -111,6 +111,86 @@ Los años parciales son 2017 y 2020 en los tramos antiguos y 2020 y 2026 en los 
 
 Es una candidata razonable para investigar más, no una estrategia validada. Lo siguiente es el slice de posiciones cortas (#30) y probar otros activos si hay una fuente de datos.
 
+## Validación de la tendencia multi-horizonte (BTC y ETH diario)
+
+Resultado de la issue #43: la votación de cuatro horizontes (`trend-vote-fast` 10/30/60/120, `trend-vote` 20/50/100/200, `trend-vote-slow` 30/75/150/300; ver `docs/investigacion-tendencia-volatilidad.md`, sección 3) sobre los mismos tramos diarios que Ichimoku. Solo largos, tamaño fijo, caja 10.000 USDT, ejecución a la apertura siguiente, comisión 0,1 % y 0,2 % por lado. Se ejecutaron **todas** las celdas (3 variantes × 2 comisiones × 4 tramos); no se eligió ninguna. Controles: `sma-100` (cierre contra media de 100) e Ichimoku diario.
+
+**Criterio fijado antes de ejecutar** (comentario en la issue #43, aprobado por el usuario): (1) la caída máxima es menor que la de comprar y mantener en cada tramo; (2) en cada **año completo** en que comprar y mantener pierde, la estrategia pierde menos o gana; (3) ambas condiciones se cumplen en **todas** las celdas. Si falla alguna, el resultado es «no confirmada»; si se cumplen todas, «no refutada», nunca «demostrada».
+
+**Comisión 0,1 % por lado**
+
+| Datos | Estrategia | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe | Oper. | Años completos en que C&M pierde y la estrategia no gana ni pierde menos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BTC 2017-09 → 2020-02 | `trend-vote-fast` | +5,4 % | −40,8 % | 61,6 % | 81,2 % | 0,32 | 36 | — |
+|  | `trend-vote` | +91,8 % | −1,0 % | 38,0 % | 67,4 % | 0,94 | 20 | — |
+|  | `trend-vote-slow` | +95,7 % | +38,7 % | 39,5 % | 61,8 % | 1,04 | 10 | — |
+|  | `sma-100` | +17,3 % | −42,0 % | 64,1 % | 83,2 % | 0,40 | 15 | — |
+|  | `ichimoku` | +33,6 % | +10,8 % | 66,7 % | 83,2 % | 0,50 | 10 | — |
+| BTC 2020-03 → 2026-11 | `trend-vote-fast` | +1062,4 % | +552,6 % | 61,8 % | 76,6 % | 1,11 | 91 | — |
+|  | **`trend-vote`** | +660,8 % | +443,1 % | 60,7 % | 76,6 % | 0,98 | 70 | 2025: −10,6 % frente a −6,3 % |
+|  | **`trend-vote-slow`** | +310,2 % | +140,7 % | 57,5 % | 76,6 % | 0,77 | 42 | 2025: −7,7 % frente a −6,3 % |
+|  | `sma-100` | +1051,0 % | +508,2 % | 38,5 % | 76,6 % | 1,12 | 44 | — |
+|  | `ichimoku` | +848,9 % | +514,5 % | 46,7 % | 76,6 % | 1,04 | 26 | — |
+| ETH 2017-09 → 2020-02 | `trend-vote-fast` | +55,2 % | −70,4 % | 64,6 % | 94,0 % | 0,64 | 33 | — |
+|  | `trend-vote` | +46,1 % | −61,1 % | 57,4 % | 89,8 % | 0,63 | 15 | — |
+|  | **`trend-vote-slow`** | −5,5 % | −50,9 % | 62,7 % | 83,2 % | 0,22 | 19 | 2019: −27,8 % frente a −1,7 % |
+|  | `sma-100` | +204,1 % | −52,9 % | 54,9 % | 94,0 % | 1,09 | 7 | — |
+|  | **`ichimoku`** | +106,3 % | −34,5 % | 70,5 % | 94,0 % | 0,81 | 9 | 2019: −8,6 % frente a −1,7 % |
+| ETH 2020-03 → 2026-11 | `trend-vote-fast` | +1759,1 % | +639,1 % | 65,0 % | 79,3 % | 1,07 | 99 | — |
+|  | `trend-vote` | +917,9 % | +355,3 % | 69,5 % | 79,3 % | 0,92 | 63 | — |
+|  | `trend-vote-slow` | +417,7 % | +165,2 % | 69,0 % | 79,3 % | 0,76 | 42 | — |
+|  | `sma-100` | +747,8 % | +574,7 % | 74,5 % | 79,3 % | 0,86 | 53 | — |
+|  | `ichimoku` | +942,8 % | +702,9 % | 74,5 % | 79,3 % | 0,92 | 21 | — |
+
+**Comisión 0,2 % por lado**
+
+| Datos | Estrategia | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe | Oper. | Años completos en que C&M pierde y la estrategia no gana ni pierde menos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BTC 2017-09 → 2020-02 | `trend-vote-fast` | −1,9 % | −41,0 % | 63,2 % | 81,2 % | 0,26 | 36 | — |
+|  | `trend-vote` | +84,3 % | −1,2 % | 39,7 % | 67,4 % | 0,89 | 20 | — |
+|  | `trend-vote-slow` | +91,8 % | +38,4 % | 39,9 % | 61,8 % | 1,02 | 10 | — |
+|  | `sma-100` | +13,8 % | −42,1 % | 64,8 % | 83,2 % | 0,38 | 15 | — |
+|  | `ichimoku` | +30,9 % | +10,5 % | 67,0 % | 83,2 % | 0,49 | 10 | — |
+| BTC 2020-03 → 2026-11 | `trend-vote-fast` | +868,7 % | +551,3 % | 63,4 % | 76,6 % | 1,04 | 91 | — |
+|  | **`trend-vote`** | +561,2 % | +442,0 % | 61,9 % | 76,6 % | 0,92 | 70 | 2025: −13,6 % frente a −6,3 % |
+|  | **`trend-vote-slow`** | +277,1 % | +140,3 % | 58,4 % | 76,6 % | 0,74 | 42 | 2025: −9,3 % frente a −6,3 % |
+|  | `sma-100` | +953,9 % | +507,0 % | 39,1 % | 76,6 % | 1,09 | 44 | — |
+|  | `ichimoku` | +800,8 % | +513,3 % | 47,1 % | 76,6 % | 1,02 | 26 | — |
+| ETH 2017-09 → 2020-02 | `trend-vote-fast` | +45,3 % | −70,5 % | 66,1 % | 94,0 % | 0,59 | 33 | — |
+|  | `trend-vote` | +41,8 % | −61,1 % | 58,2 % | 89,8 % | 0,60 | 15 | — |
+|  | **`trend-vote-slow`** | −9,0 % | −51,0 % | 63,5 % | 83,2 % | 0,18 | 19 | 2019: −30,4 % frente a −1,7 % |
+|  | `sma-100` | +199,9 % | −53,0 % | 55,1 % | 94,0 % | 1,08 | 7 | — |
+|  | **`ichimoku`** | +102,7 % | −34,7 % | 70,8 % | 94,0 % | 0,80 | 9 | 2019: −9,5 % frente a −1,7 % |
+| ETH 2020-03 → 2026-11 | `trend-vote-fast` | +1424,7 % | +637,6 % | 65,5 % | 79,3 % | 1,01 | 99 | — |
+|  | `trend-vote` | +797,2 % | +354,4 % | 70,8 % | 79,3 % | 0,89 | 63 | — |
+|  | `trend-vote-slow` | +375,9 % | +164,7 % | 69,9 % | 79,3 % | 0,74 | 42 | — |
+|  | `sma-100` | +662,4 % | +573,3 % | 75,4 % | 79,3 % | 0,83 | 53 | — |
+|  | `ichimoku` | +899,8 % | +701,3 % | 74,9 % | 79,3 % | 0,90 | 21 | — |
+
+Los años parciales (los extremos de cada tramo) no cuentan para el criterio. «C&M» parte de la primera decisión de cada estrategia, así que su cifra varía un poco entre filas del mismo tramo (calentamiento: 120, 200, 300, 100 o 78 velas). Las comparaciones válidas son dentro de cada fila. Las filas en negrita son las que incumplen la condición 2.
+
+### Qué se concluye
+
+- **Condición 1 (caída máxima): se cumple en las 40 celdas**, controles incluidos. Pero el margen es corto en varias (ETH 2020-2026: entre 65,0 % y 75,4 % frente a 79,3 %) y la caída de la estrategia sigue siendo de 55-75 % en muchas celdas: reduce la caída máxima, no la elimina.
+- **Condición 2 (años bajistas): falla en dos de las tres variantes.** `trend-vote` pierde en BTC 2025 (−10,6 % frente a −6,3 %) y `trend-vote-slow` en BTC 2025 (−7,7 % frente a −6,3 %) y ETH 2019 (−27,8 % frente a −1,7 %), con las dos comisiones. `trend-vote-fast` cumple las dos condiciones en todas las celdas. Resultado fijado por el criterio: **la familia queda «no confirmada»** (la condición 3 exige todas las celdas).
+- **`trend-vote-fast` no se puede presentar como la ganadora.** Que cumpla es un resultado que se ve **después** de mirar las tres variantes; elegirla ahora sería ajustar el criterio a los datos. Además es la que más opera (33-99 operaciones por celda) y en BTC 2017-2020 apenas gana (+5,4 % con 0,1 %; −2,0 % con 0,2 %, Sharpe 0,32 y 0,26).
+- **El control `sma-100` cumple todo, con un solo parámetro**, y el ensemble no mejora ese resultado según el criterio fijado: `sma-100` pasa las 8 celdas (4 tramos × 2 comisiones) y la familia de votación no. En Sharpe el panorama es mixto (`sma-100` es mejor en BTC 2020-2026 y ETH 2017-2020; la votación lo es en BTC 2017-2020 y ETH 2020-2026), con diferencias dentro del error estándar. Esto va en contra de la hipótesis (b) del documento de diseño («votar reduce la dependencia de un parámetro») en estos datos, aunque no la refuta en general.
+- **Ichimoku sigue sin confirmar ETH 2017-2020** (2019: −8,6 % frente a −1,7 %), como en #29.
+- **Duplicar la comisión (0,1 % → 0,2 %) no cambia ningún veredicto de las condiciones 1 y 2**, aunque recorta bastante la rentabilidad de las variantes que más operan (por ejemplo `trend-vote-fast` en BTC 2020-2026: +1062,4 % → +868,7 %).
+
+### Qué no se puede concluir
+
+- **El error estándar del Sharpe es ≈ 0,4 en 2020-2026 y ≈ 0,6-0,7 en 2017-2020** (1/√años). Diferencias de Sharpe de 0,1-0,3 entre estrategias no son distinguibles de cero.
+- **Los tramos no son independientes** (BTC y ETH correlacionados) y hay **pocas operaciones** en las variantes lentas (7-42 por celda): los resultados dependen de unos pocos movimientos grandes.
+- **`sma-100` pasa, pero no es una candidata validada.** Se fijó a priori como control (el 100 viene del documento de diseño), pero es una variante más sobre unos datos en los que ya se probaron muchas estrategias, parámetros y marcos temporales (más que las cinco de esta tabla; no se ha contado exactamente). Un resultado favorable aquí es «no refutada», no evidencia de ventaja.
+- **No se calculó el Deflated Sharpe**: sus fórmulas aún no están contrastadas con el original (`docs/investigacion-tendencia-volatilidad.md`, sección 4).
+- **Un solo mercado y comisión simulada.** Spot BTC y ETH en Binance diario, sin deslizamiento, sin otros activos.
+- **2026 es parcial** (llega hasta noviembre) y, como cualquier año parcial, no cuenta para el criterio.
+
+### Siguiente paso
+
+La votación de horizontes **no mejora** a una sola media de 100 días en estos datos. La etapa 2 (dimensionado por volatilidad, exposición variable) no se justifica con este resultado: el documento de diseño la condicionaba a que la etapa 1 aguantara, y no aguanta. Lo razonable es reservar un tramo sin tocar antes de seguir probando variantes, y contar cuántas se han probado.
+
 ## Lanzarlo
 
 ```bash
