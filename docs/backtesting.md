@@ -29,6 +29,8 @@ Un backtest solo vale si sus supuestos son honestos. Estos son los de `Backteste
 
 Un buen resultado en un solo periodo no demuestra nada: antes de operar con dinero hay que validar en periodos y mercados distintos a los usados para ajustar la estrategia.
 
+Cada experimento nuevo añade sus filas en [`docs/registro-variantes.md`](registro-variantes.md) en la misma PR: sin esa cuenta no se puede descontar la búsqueda.
+
 ## Validación fuera de muestra
 
 Con `--split 0.7` las velas se parten en orden cronológico: el 70 % inicial es el tramo de **entrenamiento** y el resto el de **prueba**. El informe muestra el resultado de cada tramo por separado, para detectar estrategias que solo funcionan en el pasado con el que se ajustaron.
