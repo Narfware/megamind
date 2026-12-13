@@ -44,6 +44,7 @@ Tramos diarios: **BTC-A** = BTC 2017-09 → 2020-02, **BTC-B** = BTC 2020-03 →
 | V12 | `trend-vote` (20/50/100/200) | Largos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % y 0,2 % | Documentada | Falla en BTC 2025 (−10,6 % frente a −6,3 % con 0,1 %; −13,6 % con 0,2 %). | [#43](https://github.com/Narfware/megamind/issues/43), [Validación multi-horizonte](backtesting.md#validación-de-la-tendencia-multi-horizonte-btc-y-eth-diario) |
 | V13 | `trend-vote-slow` (30/75/150/300) | Largos | 1d | BTC-A, BTC-B, ETH-A, ETH-B | 0,1 % y 0,2 % | Documentada | Falla en BTC 2025 (−7,7 % frente a −6,3 %) y en ETH 2019 (−27,8 % frente a −1,7 %), con las dos comisiones. | [#43](https://github.com/Narfware/megamind/issues/43), [Validación multi-horizonte](backtesting.md#validación-de-la-tendencia-multi-horizonte-btc-y-eth-diario) |
 | V01, V10 a V13 | Los mismos cinco candidatos congelados, sin tocar parámetros | Largos | 1d | BNB, SOL, XRP y LTC (historia completa hasta 2026-11-30) | 0,1 % y 0,2 % | Documentada | Ninguno cumple las dos condiciones en las 8 celdas: `ichimoku` 4, `trend-vote-slow` 4, `trend-vote` 3, `trend-vote-fast` 3, `sma-100` 2. | [#51](https://github.com/Narfware/megamind/issues/51), [Validación en activos no vistos](backtesting.md#validación-de-los-candidatos-congelados-en-activos-no-vistos-bnb-sol-xrp-y-ltc) |
+| V01, V04, V06, V08, V10 a V13 | Las ocho estrategias existentes (`ichimoku`, `sma-cross`, `donchian`, `rsi`, `sma-100` y las tres `trend-vote`), sin tocar parámetros | Largos | 1d | EUR/USDT, GBP/USDT y AUD/USDT (activos laterales) | 0 %, 0,1 % y 0,2 % | Documentada | H1 (tendencia pierde en EUR con 0,1 %) confirmada; H2 (`rsi` gana en los tres con 0,1 %) confirmada según el criterio, con 5-9 operaciones por celda. | [#55](https://github.com/Narfware/megamind/issues/55), [Estrategias en un activo lateral](backtesting.md#estrategias-en-un-activo-lateral-eur-gbp-y-aud-contra-usdt) |
 
 Resultado de la familia `trend-vote` (V11 a V13) con el criterio fijado en #43: **no confirmada**. Los controles V01 y V10 se ejecutaron en las mismas 8 celdas que las tres variantes.
 
@@ -101,7 +102,8 @@ De estas pruebas hay referencias en la épica y en las issues, pero no tablas ni
 | #30: V04 y V05 en ETH-B, V06 y V07 en BTC-B, V09 en BTC-B y ETH-B | 6 | Documentada |
 | #43: 5 estrategias (V01, V10 a V13) × 2 comisiones × 4 tramos | 40 | Documentada (cuatro repiten las de #29) |
 | #51: 5 candidatos (V01, V10 a V13) × 2 comisiones × 4 activos no vistos | 40 | Documentada |
-| **Total documentado** | **97** (**93** configuraciones distintas) | |
+| #55: 8 estrategias (V01, V04, V06, V08, V10 a V13) × 3 comisiones × 3 activos laterales | 72 | Documentada |
+| **Total documentado** | **169** (**165** configuraciones distintas) | |
 | #30: V04 y V05 en BTC-B, V06 y V07 en ETH-B, V08 en BTC-B y ETH-B | 6 | Aproximado (se deducen de «con cortos empeoran todas» y de comparar contra el largo solo) |
 | #30: V03 en ETH-A | 1 | Aproximado (inferida) |
 | A01 a A04 (4h y 1h) | ≥ 8 | Aproximado |
