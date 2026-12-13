@@ -291,6 +291,130 @@ Los años parciales (el primero de cada activo y 2026) no cuentan. «C&M» parte
 
 Ninguno de los cinco candidatos congelados queda respaldado por activos no vistos. Si se diseña una candidata nueva, debe partir de una hipótesis propia, con criterio escrito antes de ejecutar, y compararse contra los candidatos de esta tabla en estos mismos activos sin ajustar parámetros.
 
+## Estrategias en un activo lateral (EUR, GBP y AUD contra USDT)
+
+Resultado de la issue #55. Hasta aquí todo se probó en cripto, que tiene mucha tendencia. Aquí se ejecutan las estrategias existentes, sin tocar parámetros, en pares de divisas contra USDT de Binance spot, que apenas tienen tendencia: el cociente entre el desplazamiento neto y el recorrido total de los precios diarios es de 0,003 en EUR, 0,012 en GBP y 0,004 en AUD (0,038 en BTC), y la rentabilidad de comprar y mantener es de −2,3 %, −6,2 % y +2,0 % en todo el periodo. Los activos se eligieron mirando solo precios, antes de ejecutar ninguna estrategia; PAXG (oro) se descartó porque sube un 83 %.
+
+| Activo | Rango | Velas | Volatilidad anual |
+| --- | --- | --- | --- |
+| EUR/USDT | 2020-01-03 → 2026-11-30 | 2.524 | 8,7 % |
+| GBP/USDT | 2020-07-20 → 2023-12-29 | 1.258 | 12,2 % |
+| AUD/USDT | 2020-08-07 → 2023-06-01 | 1.029 | 19,5 % |
+
+Los datos se descargaron sin huecos de `data-api.binance.vision`, empezando en la primera vela de cada par (la fecha la da el error del descargador, como en #51). GBP y AUD acaban en 2023 porque esos pares dejaron de cotizar. Estrategias: `ichimoku` (9/26/52), `sma-cross` (10/30), `donchian` (20/10), `sma-100`, `trend-vote-fast`, `trend-vote`, `trend-vote-slow` y `rsi` (14, 30/70; la única de reversión). Solo largos, caja 10.000 USDT, comisión 0 %, 0,1 % y 0,2 % por lado.
+
+**Hipótesis y criterio fijados antes de ejecutar** (cuerpo de la issue #55):
+
+- **H1**: en un mercado lateral, cada estrategia de tendencia pierde dinero neto y rinde menos que comprar y mantener, en EUR/USDT con 0,1 %. Confirmada si las siete lo cumplen; refutada si alguna gana dinero y más que comprar y mantener.
+- **H2**: `rsi` obtiene rentabilidad neta positiva y mayor que la de comprar y mantener con 0,1 % en EUR, GBP y AUD. Confirmada si cumple en los tres; refutada si falla en EUR; parcial si falla solo en una réplica.
+- Con 0 % y 0,2 % se documenta, pero no puntúa.
+
+**Comisión 0 % (referencia, no puntúa) por lado**
+
+| Activo | Estrategia | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe (± error est.) | Oper. | Media por oper. | Coste medio por oper. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EUR/USDT | `ichimoku` | +5,0 % | +2,6 % | 11,8 % | 23,8 % | 0,15 (± 0,39) | 35 | +0,2 % | 0,00 % |
+|  | `sma-cross` | −4,5 % | −1,7 % | 15,5 % | 23,8 % | −0,08 (± 0,38) | 48 | −0,1 % | 0,00 % |
+|  | `donchian` | −6,8 % | −1,7 % | 16,1 % | 23,8 % | −0,17 (± 0,38) | 28 | −0,2 % | 0,00 % |
+|  | `sma-100` | −1,6 % | +1,4 % | 12,7 % | 23,8 % | −0,01 (± 0,39) | 62 | −0,0 % | 0,00 % |
+|  | `trend-vote-fast` | −7,5 % | −0,1 % | 20,4 % | 23,8 % | −0,15 (± 0,39) | 110 | −0,1 % | 0,00 % |
+|  | `trend-vote` | −2,8 % | −4,3 % | 17,0 % | 23,8 % | −0,04 (± 0,40) | 72 | −0,0 % | 0,00 % |
+|  | `trend-vote-slow` | +0,9 % | −7,0 % | 12,6 % | 23,8 % | 0,06 (± 0,41) | 51 | +0,0 % | 0,00 % |
+|  | `rsi` | +4,3 % | −1,7 % | 19,6 % | 23,8 % | 0,13 (± 0,38) | 9 | +0,6 % | 0,00 % |
+| GBP/USDT | `ichimoku` | −3,6 % | −8,7 % | 17,1 % | 27,9 % | −0,11 (± 0,56) | 16 | −0,2 % | 0,00 % |
+|  | `sma-cross` | +1,6 % | −10,4 % | 14,9 % | 27,9 % | 0,10 (± 0,55) | 20 | +0,1 % | 0,00 % |
+|  | `donchian` | −11,7 % | −9,1 % | 16,2 % | 27,9 % | −0,46 (± 0,54) | 16 | −0,8 % | 0,00 % |
+|  | `sma-100` | −5,1 % | −8,8 % | 13,7 % | 27,9 % | −0,16 (± 0,56) | 26 | −0,2 % | 0,00 % |
+|  | `trend-vote-fast` | −4,0 % | −10,2 % | 12,6 % | 27,9 % | −0,10 (± 0,57) | 47 | −0,1 % | 0,00 % |
+|  | `trend-vote` | −7,1 % | −13,4 % | 11,8 % | 27,9 % | −0,25 (± 0,59) | 36 | −0,2 % | 0,00 % |
+|  | `trend-vote-slow` | −16,4 % | −15,8 % | 20,2 % | 27,9 % | −0,69 (± 0,62) | 31 | −0,6 % | 0,00 % |
+|  | `rsi` | +9,2 % | −9,2 % | 16,1 % | 27,9 % | 0,37 (± 0,54) | 5 | +1,9 % | 0,00 % |
+| AUD/USDT | `ichimoku` | +1,3 % | +2,0 % | 13,8 % | 21,5 % | 0,12 (± 0,62) | 15 | +0,1 % | 0,00 % |
+|  | `sma-cross` | +10,2 % | +1,1 % | 13,8 % | 21,5 % | 0,28 (± 0,60) | 19 | +0,6 % | 0,00 % |
+|  | `donchian` | −8,7 % | +0,7 % | 19,5 % | 21,5 % | −0,10 (± 0,60) | 12 | −0,7 % | 0,00 % |
+|  | `sma-100` | +1,4 % | +0,5 % | 14,6 % | 21,5 % | 0,12 (± 0,63) | 18 | +0,1 % | 0,00 % |
+|  | `trend-vote-fast` | −7,2 % | −1,7 % | 18,2 % | 21,5 % | −0,07 (± 0,63) | 52 | −0,1 % | 0,00 % |
+|  | `trend-vote` | −13,5 % | −7,5 % | 19,4 % | 21,5 % | −0,23 (± 0,66) | 41 | −0,3 % | 0,00 % |
+|  | `trend-vote-slow` | −11,1 % | −6,2 % | 16,6 % | 20,0 % | −0,19 (± 0,71) | 30 | −0,4 % | 0,00 % |
+|  | `rsi` | +18,1 % | +2,3 % | 14,8 % | 21,5 % | 0,63 (± 0,60) | 5 | +3,6 % | 0,00 % |
+
+**Comisión 0,1 % por lado**
+
+| Activo | Estrategia | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe (± error est.) | Oper. | Media por oper. | Coste medio por oper. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EUR/USDT | `ichimoku` | −2,1 % | +2,4 % | 14,1 % | 23,8 % | −0,03 (± 0,39) | 35 | −0,0 % | 0,20 % |
+|  | `sma-cross` | −13,3 % | −1,9 % | 19,1 % | 23,8 % | −0,30 (± 0,38) | 48 | −0,3 % | 0,20 % |
+|  | `donchian` | −11,8 % | −1,9 % | 17,2 % | 23,8 % | −0,33 (± 0,38) | 28 | −0,4 % | 0,20 % |
+|  | `sma-100` | −13,1 % | +1,2 % | 20,9 % | 23,8 % | −0,33 (± 0,39) | 62 | −0,2 % | 0,20 % |
+|  | `trend-vote-fast` | −25,7 % | −0,3 % | 33,3 % | 23,8 % | −0,65 (± 0,39) | 110 | −0,3 % | 0,20 % |
+|  | `trend-vote` | −15,8 % | −4,5 % | 23,3 % | 23,8 % | −0,40 (± 0,40) | 72 | −0,2 % | 0,20 % |
+|  | `trend-vote-slow` | −8,9 % | −7,2 % | 15,7 % | 23,8 % | −0,21 (± 0,41) | 51 | −0,2 % | 0,20 % |
+|  | `rsi` | +2,5 % | −1,9 % | 19,7 % | 23,8 % | 0,09 (± 0,38) | 9 | +0,4 % | 0,20 % |
+| GBP/USDT | `ichimoku` | −6,6 % | −8,8 % | 18,7 % | 27,9 % | −0,24 (± 0,56) | 16 | −0,4 % | 0,20 % |
+|  | `sma-cross` | −2,4 % | −10,6 % | 16,2 % | 27,9 % | −0,04 (± 0,55) | 20 | −0,1 % | 0,20 % |
+|  | `donchian` | −14,5 % | −9,3 % | 17,1 % | 27,9 % | −0,59 (± 0,54) | 16 | −0,9 % | 0,20 % |
+|  | `sma-100` | −9,9 % | −9,0 % | 17,2 % | 27,9 % | −0,35 (± 0,56) | 26 | −0,4 % | 0,20 % |
+|  | `trend-vote-fast` | −12,6 % | −10,4 % | 18,4 % | 27,9 % | −0,42 (± 0,57) | 47 | −0,3 % | 0,20 % |
+|  | `trend-vote` | −13,6 % | −13,6 % | 16,5 % | 27,9 % | −0,53 (± 0,59) | 36 | −0,4 % | 0,20 % |
+|  | `trend-vote-slow` | −21,5 % | −15,9 % | 24,6 % | 27,9 % | −0,95 (± 0,62) | 31 | −0,8 % | 0,20 % |
+|  | `rsi` | +8,1 % | −9,4 % | 16,3 % | 27,9 % | 0,33 (± 0,54) | 5 | +1,7 % | 0,20 % |
+| AUD/USDT | `ichimoku` | −1,7 % | +1,8 % | 14,8 % | 21,5 % | 0,05 (± 0,62) | 15 | −0,1 % | 0,20 % |
+|  | `sma-cross` | +6,1 % | +0,9 % | 13,8 % | 21,5 % | 0,21 (± 0,60) | 19 | +0,3 % | 0,20 % |
+|  | `donchian` | −10,9 % | +0,5 % | 21,1 % | 21,5 % | −0,15 (± 0,60) | 12 | −0,9 % | 0,20 % |
+|  | `sma-100` | −2,2 % | +0,2 % | 17,2 % | 21,5 % | 0,04 (± 0,63) | 18 | −0,1 % | 0,20 % |
+|  | `trend-vote-fast` | −16,4 % | −1,9 % | 25,4 % | 21,5 % | −0,29 (± 0,63) | 52 | −0,3 % | 0,20 % |
+|  | `trend-vote` | −20,3 % | −7,7 % | 25,5 % | 21,5 % | −0,42 (± 0,66) | 41 | −0,5 % | 0,20 % |
+|  | `trend-vote-slow` | −16,2 % | −6,4 % | 21,3 % | 20,0 % | −0,34 (± 0,71) | 30 | −0,6 % | 0,20 % |
+|  | `rsi` | +16,9 % | +2,1 % | 14,8 % | 21,5 % | 0,59 (± 0,60) | 5 | +3,4 % | 0,20 % |
+
+**Comisión 0,2 % por lado**
+
+| Activo | Estrategia | Rentab. | C&M | Caída máx. | Caída máx. (C&M) | Sharpe (± error est.) | Oper. | Media por oper. | Coste medio por oper. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EUR/USDT | `ichimoku` | −8,8 % | +2,1 % | 18,0 % | 23,8 % | −0,21 (± 0,39) | 35 | −0,2 % | 0,40 % |
+|  | `sma-cross` | −21,2 % | −2,1 % | 23,3 % | 23,8 % | −0,51 (± 0,38) | 48 | −0,5 % | 0,40 % |
+|  | `donchian` | −16,6 % | −2,1 % | 20,9 % | 23,8 % | −0,48 (± 0,38) | 28 | −0,6 % | 0,40 % |
+|  | `sma-100` | −23,3 % | +1,0 % | 29,4 % | 23,8 % | −0,64 (± 0,39) | 62 | −0,4 % | 0,40 % |
+|  | `trend-vote-fast` | −40,4 % | −0,5 % | 45,7 % | 23,8 % | −1,14 (± 0,39) | 110 | −0,5 % | 0,40 % |
+|  | `trend-vote` | −27,2 % | −4,7 % | 31,9 % | 23,8 % | −0,75 (± 0,40) | 72 | −0,4 % | 0,40 % |
+|  | `trend-vote-slow` | −17,7 % | −7,3 % | 23,3 % | 23,8 % | −0,48 (± 0,41) | 51 | −0,4 % | 0,40 % |
+|  | `rsi` | +0,6 % | −2,1 % | 19,8 % | 23,8 % | 0,05 (± 0,38) | 9 | +0,2 % | 0,40 % |
+| GBP/USDT | `ichimoku` | −9,6 % | −9,0 % | 20,3 % | 27,9 % | −0,36 (± 0,56) | 16 | −0,6 % | 0,40 % |
+|  | `sma-cross` | −6,2 % | −10,7 % | 17,5 % | 27,9 % | −0,18 (± 0,55) | 20 | −0,3 % | 0,40 % |
+|  | `donchian` | −17,2 % | −9,5 % | 18,8 % | 27,9 % | −0,72 (± 0,54) | 16 | −1,1 % | 0,40 % |
+|  | `sma-100` | −14,5 % | −9,2 % | 20,6 % | 27,9 % | −0,54 (± 0,56) | 26 | −0,6 % | 0,40 % |
+|  | `trend-vote-fast` | −20,5 % | −10,6 % | 25,6 % | 27,9 % | −0,75 (± 0,57) | 47 | −0,5 % | 0,40 % |
+|  | `trend-vote` | −19,6 % | −13,8 % | 22,0 % | 27,9 % | −0,81 (± 0,59) | 36 | −0,6 % | 0,40 % |
+|  | `trend-vote-slow` | −26,2 % | −16,1 % | 28,8 % | 27,9 % | −1,20 (± 0,62) | 31 | −1,0 % | 0,40 % |
+|  | `rsi` | +7,0 % | −9,6 % | 16,6 % | 27,9 % | 0,30 (± 0,54) | 5 | +1,5 % | 0,40 % |
+| AUD/USDT | `ichimoku` | −4,6 % | +1,6 % | 16,7 % | 21,5 % | −0,01 (± 0,62) | 15 | −0,3 % | 0,40 % |
+|  | `sma-cross` | +2,1 % | +0,7 % | 13,9 % | 21,5 % | 0,13 (± 0,60) | 19 | +0,1 % | 0,40 % |
+|  | `donchian` | −13,0 % | +0,3 % | 22,6 % | 21,5 % | −0,20 (± 0,60) | 12 | −1,1 % | 0,40 % |
+|  | `sma-100` | −5,7 % | +0,1 % | 19,6 % | 21,5 % | −0,04 (± 0,63) | 18 | −0,3 % | 0,40 % |
+|  | `trend-vote-fast` | −24,7 % | −2,1 % | 32,6 % | 21,5 % | −0,51 (± 0,63) | 52 | −0,5 % | 0,40 % |
+|  | `trend-vote` | −26,6 % | −7,9 % | 31,2 % | 21,5 % | −0,60 (± 0,66) | 41 | −0,7 % | 0,40 % |
+|  | `trend-vote-slow` | −21,1 % | −6,6 % | 25,8 % | 20,0 % | −0,49 (± 0,71) | 30 | −0,8 % | 0,40 % |
+|  | `rsi` | +15,8 % | +1,9 % | 14,8 % | 21,5 % | 0,56 (± 0,60) | 5 | +3,2 % | 0,41 % |
+
+### Qué se concluye
+
+- **H1: confirmada.** En EUR/USDT con 0,1 %, las siete estrategias de tendencia pierden dinero y rinden menos que comprar y mantener: de −2,2 % (`ichimoku`) a −25,7 % (`trend-vote-fast`), frente a una referencia de entre −7,2 % y +2,4 %.
+- **Las comisiones explican gran parte.** Con comisión 0 %, `ichimoku` (+4,9 %) y `trend-vote-slow` (+0,9 %) ganan en EUR; con 0,1 % ambas pierden. Las estrategias de tendencia hacen entre 28 y 110 operaciones en EUR, cada una con un coste de ida y vuelta de unos 0,20 % sobre movimientos diarios medios de 0,32 %. Con comisión 0, los falsos cruces ya restan (por ejemplo `trend-vote-fast`: −7,5 % frente a −0,1 %), pero el golpe grande lo dan los costes.
+- **H1 solo puntúa en EUR, y en las réplicas no es uniforme.** En AUD con 0,1 %, `sma-cross` gana un +6,1 % frente a +0,9 % de comprar y mantener, y en GBP `sma-cross` e `ichimoku` pierden menos que comprar y mantener. H1 cumple el criterio fijado (que solo mira EUR) pero no se puede decir que «ninguna tendencia funciona en un lateral».
+- **H2: confirmada según el criterio fijado.** `rsi` con 0,1 % gana +2,5 % en EUR (frente a −1,9 %), +8,1 % en GBP (−9,4 %) y +16,9 % en AUD (+2,1 %). Con 0,2 % sigue positivo en los tres (+0,6 %, +7,0 %, +15,8 %). Es la única estrategia de las ocho que gana dinero neto en los tres activos con 0,1 %. La media por operación (+0,41 %, +1,69 %, +3,37 %) supera el coste de 0,20 %.
+- **La caída máxima de `rsi` es menor que la de comprar y mantener** en los tres activos (19,7 % frente a 23,8 % en EUR; 16,3 % frente a 27,9 % en GBP; 14,8 % frente a 21,5 % en AUD), aunque sigue siendo alta para un activo de 9-20 % de volatilidad anual.
+
+### Qué no se puede concluir
+
+- **Muy pocas operaciones en `rsi`:** 9 en EUR (casi 7 años) y 5 en GBP y AUD. El Sharpe es 0,09, 0,33 y 0,59 con un error estándar de 0,38, 0,54 y 0,60, así que **no se distingue de cero**. Las ganancias de GBP y AUD dependen de una o dos operaciones. En EUR el +2,5 % en casi 7 años equivale a ≈ 0,35 % anual: apenas supera a mantener dinero parado.
+- **Un par de divisas contra una stablecoin no es cripto.** No dice nada sobre cómo se comportaría `rsi` en BTC o ETH, ni sobre si un mercado lateral cripto se puede reconocer de antemano (aquí se eligió por la naturaleza del activo, no por una señal).
+- **Solo largos, sin deslizamiento y con la comisión del 0,1 % como supuesto.** La comisión real de estos pares en la cuenta del usuario no se ha confirmado. Un precio de EUR/USDT con spreads reales podría cambiar el resultado de las estrategias que operan mucho.
+- **Los parámetros de `rsi` (14, 30/70) vienen de la convención** y no se ajustaron; aun así, esta es una prueba más sobre datos ya vistos como series de precios y entra en el [registro](registro-variantes.md).
+
+### Siguiente paso
+
+H2 se confirma de forma débil: la reversión es la única familia que gana en estos activos, pero con 5-9 operaciones por celda. Antes de construir Bollinger (#28) conviene decidir si lo que interesa es la reversión en pares de divisas (donde ya hay una señal débil) o en cripto (donde no hay un criterio para reconocer un lateral de antemano).
+
 ## Lanzarlo
 
 ```bash
